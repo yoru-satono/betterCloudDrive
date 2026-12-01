@@ -468,7 +468,7 @@ describe('upload store', () => {
     expect(uploadChunk).not.toHaveBeenCalled()
     expect(store.queue[0]).toMatchObject({
       status: 'resume_required',
-      error: '选择的文件与续传任务不匹配',
+      error: { messageKey: 'transferUi.upload.theSelectedFileDoesNotMatchTheResumeUploadTask' },
     })
   })
 
@@ -495,7 +495,7 @@ describe('upload store', () => {
 
     expect(store.queue[0]).toMatchObject({
       status: 'resume_required',
-      error: '选择的文件与续传任务不匹配',
+      error: { messageKey: 'transferUi.upload.theSelectedFileDoesNotMatchTheResumeUploadTask' },
     })
     expect(uploadChunk).not.toHaveBeenCalled()
   })

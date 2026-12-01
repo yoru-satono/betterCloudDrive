@@ -46,7 +46,7 @@ describe('AdminDeadLetters', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('team-tasks')
-    expect(wrapper.text()).toContain('delivery-exhausted')
+    expect(wrapper.text()).toContain('投递耗尽')
 
     await wrapper.get('input[type="checkbox"]').setValue(true)
     await wrapper.findAll('button')[0].trigger('click')

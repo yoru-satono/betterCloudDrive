@@ -272,7 +272,7 @@ private fun TeamInvitesContent(
                     Column(Modifier.weight(1f)) {
                         Text(invite.email, style = MaterialTheme.typography.titleMedium)
                         Text(strings[invite.role.label()] + " · " + strings[invite.status.label()])
-                        Text(strings.format(MobileString.InviteExpires, invite.expiresAt ?: "—"), style = MaterialTheme.typography.labelMedium)
+                        Text(strings.format(MobileString.InviteExpires, formatDate(invite.expiresAt, strings.locale)), style = MaterialTheme.typography.labelMedium)
                     }
                     if (state.submittingInviteId == invite.id) CircularProgressIndicator(Modifier.width(24.dp).height(24.dp))
                     else if (state.canInvite && invite.status in setOf(TeamInviteStatus.PENDING, TeamInviteStatus.EXPIRED)) {
@@ -355,7 +355,7 @@ private fun TeamMemberRow(
         Column(Modifier.weight(1f)) {
             Text(member.username, style = MaterialTheme.typography.titleMedium)
             Text(member.email.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(strings[member.role.label()] + " · " + (member.createdAt ?: "—"), style = MaterialTheme.typography.labelMedium)
+            Text(strings[member.role.label()] + " · " + formatDate(member.createdAt, strings.locale), style = MaterialTheme.typography.labelMedium)
         }
         if (busy) CircularProgressIndicator(Modifier.width(24.dp).height(24.dp))
         else if (manageable) Box {

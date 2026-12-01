@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { errorMessage, notifyError } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -26,11 +28,11 @@ const downloadLimit = ref('')
 const maxConcurrentUploads = ref(String(DEFAULT_DESKTOP_SETTINGS.maxConcurrentUploads))
 const maxConcurrentDownloads = ref(String(DEFAULT_DESKTOP_SETTINGS.maxConcurrentDownloads))
 
-const proxyModes: Array<{ value: ProxyMode; label: string }> = [
+const proxyModes = computed<Array<{ value: ProxyMode; label: string }>>(() => ([
   { value: 'system', label: __t('desktop.desktopsettings.followTheSystem') },
   { value: 'manual', label: __t('desktop.desktopsettings.manualProxy') },
   { value: 'disabled', label: __t('desktop.desktopsettings.turnOffProxy') },
-]
+]))
 
 const isDesktop = computed(() => isDesktopSettingsRuntime())
 const isManualProxy = computed(() => settings.value.proxyMode === 'manual')
@@ -50,7 +52,7 @@ async function loadSettings() {
   try {
     applySettings(await getDesktopSettings())
   } catch (e) {
-    toast.error(e instanceof Error ? e.message : __t('desktop.desktopsettings.failedToReadSettings'))
+    notifyError(e, 'desktop.desktopsettings.failedToReadSettings')
   } finally {
     loading.value = false
   }
@@ -81,7 +83,7 @@ async function saveSettings() {
     }))
     toast.success(__t('desktop.desktopsettings.settingsSaved'))
   } catch (e) {
-    toast.error(e instanceof Error ? e.message : __t('desktop.desktopsettings.failedToSaveSettings'))
+    notifyError(e, 'desktop.desktopsettings.failedToSaveSettings')
   } finally {
     saving.value = false
   }

@@ -37,13 +37,16 @@ export const useAuthStore = defineStore('auth', () => {
     await clearing.catch(() => undefined)
     if (clearedRevision === identityRevision()) initialized.value = true
   }
+  let localeRevision = 0
   async function fetchMe(suppressToast = false) {
+    const requestedLocaleRevision = localeRevision
     const revision = identityRevision()
     try {
       const { data } = await authApi.getMe(suppressToast)
       assertIdentity(revision)
-      user.value = data.data
-      try { await setLocale(resolveSupportedLocale(data.data.preferredLocale) || 'en-US') } catch { /* Locale failure does not invalidate identity. */ }
+      const previousLocale = user.value?.preferredLocale
+      user.value = requestedLocaleRevision === localeRevision ? data.data : { ...data.data, preferredLocale: previousLocale || locale.value }
+      try { if (requestedLocaleRevision === localeRevision) await setLocale(resolveSupportedLocale(data.data.preferredLocale) || 'en-US') } catch { /* Locale failure does not invalidate identity. */ }
       assertIdentity(revision)
       return true
     } catch {
@@ -117,6 +120,7 @@ export const useAuthStore = defineStore('auth', () => {
     return data
   }
   async function updateLocale(next: SupportedLocale) {
+    localeRevision++
     const revision = identityRevision(), previous = locale.value
     await setLocale(next)
     try {

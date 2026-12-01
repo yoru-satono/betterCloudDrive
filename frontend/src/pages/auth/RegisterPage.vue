@@ -3,7 +3,7 @@ import { useForm, useField } from 'vee-validate'
 import { z } from 'zod'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useRouter } from 'vue-router'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, watch, onBeforeUnmount, ref } from 'vue'
 import OInput from '@/components/base/OInput.vue'
 import OButton from '@/components/base/OButton.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -16,19 +16,20 @@ const auth = useAuthStore()
 const t = i18n.global.t
 
 const schema = computed(() => toTypedSchema(z.object({
-  username: z.string().min(3, t('validation.usernameMin')).max(20, t('validation.usernameMax')),
-  email:    z.string().min(1, t('validation.emailRequired')).email(t('validation.emailInvalid')),
-  verificationCode: z.string().regex(/^\d{6}$/, t('validation.codeSixDigits')),
-  password: z.string().min(6, t('validation.passwordMin')),
-  confirm:  z.string()
+  username: z.string({ required_error: t('validation.usernameMin'), invalid_type_error: t('validation.usernameMin') }).min(3, t('validation.usernameMin')).max(20, t('validation.usernameMax')),
+  email:    z.string({ required_error: t('validation.emailRequired'), invalid_type_error: t('validation.emailRequired') }).min(1, t('validation.emailRequired')).email(t('validation.emailInvalid')),
+  verificationCode: z.string({ required_error: t('validation.codeSixDigits'), invalid_type_error: t('validation.codeSixDigits') }).regex(/^\d{6}$/, t('validation.codeSixDigits')),
+  password: z.string({ required_error: t('validation.passwordMin'), invalid_type_error: t('validation.passwordMin') }).min(6, t('validation.passwordMin')),
+  confirm:  z.string({ required_error: t('validation.passwordMismatch'), invalid_type_error: t('validation.passwordMismatch') })
 }).refine(d => d.password === d.confirm, { message: t('validation.passwordMismatch'), path: ['confirm'] })))
 
-const { handleSubmit, isSubmitting } = useForm({ validationSchema: schema })
+const { handleSubmit, isSubmitting, errors, validate } = useForm({ validationSchema: schema })
 const { value: username, errorMessage: usernameError } = useField<string>('username')
 const { value: email,    errorMessage: emailError    } = useField<string>('email')
 const { value: verificationCode, errorMessage: verificationCodeError } = useField<string>('verificationCode')
 const { value: password, errorMessage: passwordError } = useField<string>('password')
 const { value: confirm,  errorMessage: confirmError  } = useField<string>('confirm')
+watch(locale, () => { if (Object.keys(errors.value).length) void validate() })
 const sendingCode = ref(false)
 const codeCooldown = ref(0)
 let cooldownTimer: number | undefined

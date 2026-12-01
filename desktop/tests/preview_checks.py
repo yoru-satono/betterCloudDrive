@@ -132,7 +132,7 @@ class PreviewChecks:
             self.secrets.append(self.owner[key])
         return {"personalReadOnlyRendered": True, "teamViewerReadOnlyRendered": True}
 
-    def pdf(self):
+    def pdf(self, inspect_locale=False):
         from rendering import pdf_page_has_ink, crop_css
         file = self.api.upload(self.owner, "preview_" + self.id + ".pdf", pdf_document())
         store = "document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('preview')"
@@ -162,9 +162,33 @@ class PreviewChecks:
                 return True
             return False
         wait_for(rendered, 20, interval=1)
+        labels = []
+        if inspect_locale:
+            tree = self.page.command("Page.getFrameTree")["frameTree"]
+            def inspect(item):
+                frame = item["frame"]
+                if frame.get("mimeType") == "application/pdf" or frame.get("url", "").startswith("chrome-extension:"):
+                    context = self.page.command("Page.createIsolatedWorld", {"frameId": frame["id"], "worldName": "i18n-pdf-check"})["executionContextId"]
+                    value = self.page.command("Runtime.evaluate", {"contextId": context, "returnByValue": True,
+                        "expression": """(() => { const labels=[]; function walk(root) {
+                            for (const node of root.querySelectorAll('*')) {
+                                if (node.tagName.toLowerCase().includes('button')) {
+                                    const value=node.getAttribute('aria-label')||node.getAttribute('title');if(value)labels.push(value);
+                                }
+                                if(node.shadowRoot)walk(node.shadowRoot);
+                            }
+                        } walk(document); return [...new Set(labels)]; })()"""})
+                    labels.extend(value.get("result", {}).get("value") or [])
+                for child in item.get("childFrames", []): inspect(child)
+            inspect(tree)
+        if inspect_locale:
+            rect = self.page.evaluate("(() => {const r=document.querySelector('[role=dialog] iframe').getBoundingClientRect();return {x:r.x+r.width-32,y:r.y+28}})()")
+            for kind in ('mousePressed', 'mouseReleased'):
+                self.page.command('Input.dispatchMouseEvent', {'type': kind, 'button': 'left', 'clickCount': 1, **rect})
+            self.page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
         self.page.screenshot(self.out / "pdf.png")
         self.page.evaluate(store + ".closePreview()")
         # Chromium's PDF plugin does not expose page text through this page's
         # CDP AX tree. Keep the visual assertion explicit instead of claiming it.
         return {"realBackendPdf": True, "embeddedPdfFrameLoaded": True, "visiblePageAndInk": True,
-                "screenshotForVisualReview": "pdf-content.png", "stableConsecutiveFrames": True}
+                "screenshotForVisualReview": "pdf-content.png", "stableConsecutiveFrames": True, "toolbarLabels": labels}

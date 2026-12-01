@@ -103,29 +103,31 @@ def test_startup_failures_are_specific_and_release_profile_lock(tmp_path, qt):
     from PySide6.QtCore import QLockFile
     import socket
     args = SimpleNamespace(web_root=tmp_path / 'web', profile=tmp_path / 'profile', api_base='http://127.0.0.1:8080/api/v1', port=5184, debug_port=None)
-    with pytest.raises(StartupError, match='pages are missing'):
+    with pytest.raises(StartupError, match='desktop.startup.pagesMissing'):
         prepare_host(args, tmp_path)
     args.web_root.mkdir()
     (args.web_root / 'index.html').write_text('desktop')
     args.profile.mkdir()
     (args.profile / 'foreign').touch()
-    with pytest.raises(StartupError, match='another application'):
+    with pytest.raises(StartupError, match='desktop.startup.foreignProfile'):
         prepare_host(args, tmp_path)
     (args.profile / 'foreign').unlink()
     (args.profile / '.bcd-qt-desktop').touch()
     lock = QLockFile(str(args.profile / 'instance.lock'))
     assert lock.tryLock(0)
-    with pytest.raises(StartupError, match='already open'):
+    marker_timestamp = (args.profile / '.bcd-qt-desktop').stat().st_mtime_ns
+    with pytest.raises(StartupError, match='desktop.startup.lockedProfile'):
         prepare_host(args, tmp_path)
+    assert (args.profile / '.bcd-qt-desktop').stat().st_mtime_ns == marker_timestamp
     lock.unlock()
     with socket.socket() as occupied:
         occupied.bind(('127.0.0.1', 0))
         occupied.listen()
         args.port = occupied.getsockname()[1]
-        with pytest.raises(StartupError, match='port is unavailable'):
+        with pytest.raises(StartupError, match='desktop.startup.portUnavailable'):
             prepare_host(args, tmp_path)
     args.port = 0
-    with pytest.raises(StartupError, match='between 1 and 65535'):
+    with pytest.raises(StartupError, match='desktop.startup.invalidPorts'):
         prepare_host(args, tmp_path)
     assert lock.tryLock(0)
     lock.unlock()
@@ -317,7 +319,7 @@ def test_default_host_uses_shared_frontend_artifact(tmp_path, qt):
     args = SimpleNamespace(web_root=None, profile=tmp_path/'profile', api_base='http://127.0.0.1:8080/api/v1',
                            web_base='https://web.example', port=0, debug_port=None)
     from app import StartupError
-    with pytest.raises(StartupError, match='ports'):
+    with pytest.raises(StartupError, match='desktop.startup.invalidPorts'):
         prepare_host(args, root)
     import socket
     with socket.socket() as probe:

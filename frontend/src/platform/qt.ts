@@ -1,5 +1,6 @@
+import { MessageError } from './messages'
 import { assertIdentity, identityRevision } from './identity'
-import { queueMessages, transferMessage } from './transferErrors'
+import { queueMessages, transferDescriptor } from './transferErrors'
 type Payload = Record<string, unknown>
 type Listener = (event: { payload: any }) => void
 const pending = new Map<string, { resolve: (value: any) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>()
@@ -14,13 +15,12 @@ window.addEventListener('bcd:response', ((event: CustomEvent<string>) => {
   if (!item) return
   clearTimeout(item.timer)
   pending.delete(response.id)
-  if (response.error) item.reject(new Error(transferMessage(response.error)))
+  if (response.error) item.reject(new MessageError(transferDescriptor(response.error, response.failure)))
   else item.resolve(response.result)
 }) as EventListener)
 window.addEventListener('bcd:event', ((event: CustomEvent<string>) => {
   const { name, payload } = JSON.parse(event.detail)
   if (name === 'transfer:queue-updated') queueMessages(payload)
-  if (name === 'transfer:error' && payload?.message) payload.message = transferMessage(payload.message)
   listeners.get(name)?.forEach(listener => listener({ payload }))
 }) as EventListener)
 window.dispatchEvent(new Event('bcd:hello'))
@@ -28,12 +28,12 @@ window.dispatchEvent(new Event('bcd:hello'))
 export async function rawInvoke<T>(command: string, args: Payload = {}, guard?: () => void): Promise<T> {
   if (!ready) await Promise.race([
     initialization,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('BRIDGE_NOT_READY')), 10000)),
+    new Promise((_, reject) => setTimeout(() => reject(new MessageError(transferDescriptor('BRIDGE_NOT_READY'))), 10000)),
   ])
   guard?.()
   const id = crypto.randomUUID()
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error('COMMAND_TIMEOUT')) }, 45000)
+    const timer = setTimeout(() => { pending.delete(id); reject(new MessageError(transferDescriptor('COMMAND_TIMEOUT'))) }, 45000)
     pending.set(id, { resolve, reject, timer })
     window.dispatchEvent(new CustomEvent('bcd:request', { detail: JSON.stringify({ id, command, args }) }))
   })
@@ -56,11 +56,11 @@ export function configureConnection(apiBaseUrl: string) {
   return connection
 }
 export async function invoke<T>(command: string, args: Payload = {}, guard?: () => void): Promise<T> {
-  const scoped = !command.startsWith('window:') && !['app:theme', 'get_desktop_settings', 'save_desktop_settings', 'choose_default_download_directory', 'session:clear'].includes(command)
+  const scoped = !command.startsWith('window:') && !['app:theme', 'app:locale', 'get_desktop_settings', 'save_desktop_settings', 'choose_default_download_directory', 'session:clear'].includes(command)
   const revision = identityRevision()
   const check = () => { if (scoped) assertIdentity(revision); guard?.() }
   // Window controls and revocation must work even after connection failure.
-  if (!command.startsWith('window:') && command !== 'app:theme' && command !== 'session:clear') await connection
+  if (!command.startsWith('window:') && command !== 'app:theme' && command !== 'app:locale' && command !== 'session:clear') await connection
   const result = await rawInvoke<T>(command, args, check)
   check()
   return queueMessages(result)

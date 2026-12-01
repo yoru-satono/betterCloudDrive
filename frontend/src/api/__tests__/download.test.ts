@@ -57,12 +57,12 @@ describe('downloadFile', () => {
     click.mockRestore()
   })
 
-  it('parses a JSON error blob and shows the backend message', async () => {
-    apiPost.mockRejectedValue(new Error('Cannot download a folder'))
+  it('resolves a semantic request error without exposing exception text', async () => {
+    apiPost.mockRejectedValue({ response: { data: { messageKey: 'error.forbidden' } } })
 
     await downloadFile(7, 'folder')
 
-    expect(toastError).toHaveBeenCalledWith('Cannot download a folder')
+    expect(toastError).toHaveBeenCalledWith('没有权限执行此操作')
     expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 
@@ -71,7 +71,7 @@ describe('downloadFile', () => {
 
     await downloadFile(7, 'fallback.txt')
 
-    expect(toastError).toHaveBeenCalledWith('network down')
+    expect(toastError).toHaveBeenCalledWith('下载失败')
   })
 
   it('parses filenames from Content-Disposition headers', () => {
@@ -124,11 +124,11 @@ describe('downloadFile', () => {
   })
 
   it('shows folder ZIP limit errors from JSON blob responses', async () => {
-    apiPost.mockRejectedValue(new Error('文件夹总大小超过网页下载限制'))
+    apiPost.mockRejectedValue({ response: { data: { messageKey: 'error.folderDownloadLimitExceeded' } } })
 
     await downloadFolderZip(7, 'docs')
 
-    expect(toastError).toHaveBeenCalledWith('文件夹总大小超过网页下载限制')
+    expect(toastError).toHaveBeenCalledWith('文件夹下载超过限制')
     expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 

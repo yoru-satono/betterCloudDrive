@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
+import { displayMessage } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -68,7 +71,7 @@ async function openTeamVersions() {
     const { data } = await versionsApi.listTeamVersions(expected.teamId, expected.fileId)
     if (currentVersions(expected)) versions.value = data.data
   } catch {
-    if (currentVersions(expected)) versionsError.value = __t('file.filepreview.failedToLoadHistoricalVersion')
+    if (currentVersions(expected)) versionsError.value = 'file.filepreview.failedToLoadHistoricalVersion'
   } finally {
     if (currentVersions(expected)) versionsLoading.value = false
   }
@@ -83,7 +86,7 @@ async function downloadTeamVersion(versionNumber: number) {
 async function restoreTeamVersion(versionNumber: number) {
   const expected = versionsTarget
   if (!currentVersions(expected) || !canRestoreTeamVersion.value || !versions.value.some(version => version.versionNumber === versionNumber)) return
-  const ok = await confirm(__t('team.filepreview.recoveryVersion'), __t('team.filepreview.restoreVersionToCurrentFileTheCurrentFileWillBe', { p0: versionNumber }))
+  const ok = await confirm(uiMessage('team.filepreview.recoveryVersion'), uiMessage('team.filepreview.restoreVersionToCurrentFileTheCurrentFileWillBe', { p0: versionNumber }))
   if (!ok || !currentVersions(expected) || !canRestoreTeamVersion.value) return
   try {
     const { data } = await versionsApi.restoreTeamVersion(expected.teamId, expected.fileId, versionNumber)
@@ -93,7 +96,7 @@ async function restoreTeamVersion(versionNumber: number) {
     await preview.refreshOfficeConfig()
     if (currentVersions(expected)) await openTeamVersions()
   } catch {
-    if (currentVersions(expected)) versionsError.value = __t('file.filepreview.failedToLoadHistoricalVersion')
+    if (currentVersions(expected)) versionsError.value = 'file.filepreview.failedToLoadHistoricalVersion'
   }
 }
 </script>
@@ -109,7 +112,7 @@ async function restoreTeamVersion(versionNumber: number) {
   >
     <div class="preview-box" :class="{ 'preview-box--office': preview.officeMode }">
       <OSpinner v-if="preview.loading" />
-      <div v-else-if="preview.error" class="preview-box__error">{{ preview.error }}</div>
+      <div v-else-if="preview.error" class="preview-box__error">{{ displayMessage(preview.error) }}</div>
       <OnlyOfficeEditor v-else-if="preview.officeMode" :office-config="preview.officeConfig" />
       <img v-else-if="preview.target?.mimeType?.startsWith('image/')" :src="preview.url" :alt="preview.target.fileName" />
       <video v-else-if="preview.target?.mimeType?.startsWith('video/')" :src="preview.url" controls preload="metadata" />
@@ -130,7 +133,7 @@ async function restoreTeamVersion(versionNumber: number) {
     <div class="office-versions">
       <div class="office-versions__target">{{ preview.target?.fileName }}</div>
       <div v-if="versionsLoading" class="office-versions__loading"><OSpinner /></div>
-      <div v-else-if="versionsError" class="office-versions__empty">{{ versionsError }}</div>
+      <div v-else-if="versionsError" class="office-versions__empty">{{ __t(versionsError) }}</div>
       <div v-else-if="versions.length === 0" class="office-versions__empty">{{ __t('commonUi.filepreview.noHistoricalVersionYet') }}</div>
       <div v-else class="office-versions__list">
         <div

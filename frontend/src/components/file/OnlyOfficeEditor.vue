@@ -23,7 +23,7 @@ async function initialize() {
     editor = new Constructor(editorElementId, { ...config.config, width: '100%', height: '100%' })
     resizeTimer = setTimeout(() => { if (!disposed && request === revision) window.dispatchEvent(new Event('resize')) }, 200)
   } catch {
-    if (!disposed && request === revision && identity === identityRevision()) error.value = i18n.global.t('file.onlyofficeeditor.onlyofficeFailedToLoad')
+    if (!disposed && request === revision && identity === identityRevision()) error.value = 'file.onlyofficeeditor.onlyofficeFailedToLoad'
   }
 }
 watch(() => props.officeConfig, initialize, { immediate: true })
@@ -34,7 +34,7 @@ onBeforeUnmount(() => { disposed = true; invalidate(); window.removeEventListene
 <template>
   <div class="onlyoffice-shell" data-testid="onlyoffice-shell">
     <div v-if="error" class="onlyoffice-shell__error">
-      {{ error }} <button type="button" @click="initialize">{{ i18n.global.t('file.onlyofficeeditor.retry') }}</button>
+      {{ i18n.global.t(error) }} <button type="button" @click="initialize">{{ i18n.global.t('file.onlyofficeeditor.retry') }}</button>
     </div>
     <div :id="editorElementId" class="onlyoffice-shell__editor" data-testid="onlyoffice-editor-container" />
   </div>

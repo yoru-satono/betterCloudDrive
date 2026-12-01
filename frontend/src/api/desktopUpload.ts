@@ -1,6 +1,5 @@
-import { i18n as __i18n } from '@/i18n'
-const __t = __i18n.global.t
-import { resolveMessage } from '@/i18n'
+import type { NativeFailure } from '@/platform/transferErrors'
+import { transferMessage } from '@/platform/transferErrors'
 import { invoke } from '@/platform/desktop'
 import { listen, type UnlistenFn } from '@/platform/desktop'
 import { getApiBaseUrl, isDesktopRuntime } from '@/config/runtime'
@@ -32,6 +31,7 @@ export interface DesktopUploadItemEvent {
   progress: number
   chunkProgress: string
   error?: string | null
+  failure?: NativeFailure | null
   uploadId?: string | null
   fileSize: number
   md5Hash?: string | null
@@ -110,9 +110,8 @@ export async function registerDesktopUploadListeners(handlers: {
     listen('desktop-upload:batch-completed', () => {
       handlers.onBatchCompleted()
     }),
-    listen<{ message?: string }>('desktop-upload:error', (event) => {
-      const message = event.payload.message || __t('commonUi.desktopupload.failedToUploadFolder')
-      handlers.onError(message.startsWith('error.') ? resolveMessage(message) : message)
+    listen<{ message?: string; failure?: NativeFailure }>('desktop-upload:error', (event) => {
+      handlers.onError(transferMessage(event.payload.message || 'COMMAND_FAILED', event.payload.failure))
     }),
   ])
 

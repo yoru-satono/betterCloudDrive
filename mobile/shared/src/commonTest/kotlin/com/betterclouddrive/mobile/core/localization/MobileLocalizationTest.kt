@@ -5,6 +5,28 @@ import kotlin.test.assertEquals
 
 class MobileLocalizationTest {
     @Test
+    fun userArgumentsAreNotInterpretedAsAdditionalPlaceholders() {
+        val strings = MobileStrings(MobileLocale.ENGLISH_US, MobileString.entries.associateWith { "{0} · {1}" })
+        assertEquals("notes{1}.txt · 7", strings.format(MobileString.VersionMetadata, "notes{1}.txt", 7))
+    }
+
+    @Test
+    fun quantitiesSelectSingularAndFormatCountsInTheApplicationLocale() {
+        val strings = MobileStrings(MobileLocale.ENGLISH_US, MobileString.entries.associateWith {
+            when (it) {
+                MobileString.TotalItems -> "{0} items"
+                MobileString.TotalItemsOne -> "{0} item"
+                else -> it.name
+            }
+        })
+        assertEquals("0 items", strings.format(MobileString.TotalItems, 0))
+        assertEquals("1 item", strings.format(MobileString.TotalItems, 1))
+        assertEquals("2,000 items", strings.format(MobileString.TotalItems, 2000))
+        assertEquals("AuditFileCreateFolder", auditActionLabel("FILE_CREATE_FOLDER", strings))
+        assertEquals("UnknownAction", auditActionLabel("NEW_UNKNOWN_ACTION", strings))
+    }
+
+    @Test
     fun simplifiedChineseRequiresAnExplicitSupportedRegion() {
         listOf("zh-Hans-CN", "zh-CN", "zh_CN").forEach { tag ->
             assertEquals(MobileLocale.SIMPLIFIED_CHINESE_CN, resolveMobileLocale(listOf(tag)), tag)

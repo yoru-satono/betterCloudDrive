@@ -1,5 +1,6 @@
 export interface QtRuntimeConfig {
   kind: 'qt'
+  locale?: string | null
   apiBaseUrl: string
   webBaseUrl: string
 }

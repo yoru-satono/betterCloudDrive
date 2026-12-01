@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { displayMessage } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -12,11 +13,11 @@ const ui = useUIStore()
 <template>
   <OModal
     :open="!!ui.confirmDialog"
-    :title="ui.confirmDialog?.title"
+    :title="ui.confirmDialog ? displayMessage(ui.confirmDialog.title) : undefined"
     style="z-index: 300"
     @close="ui.resolveConfirm(false)"
   >
-    <p style="color: var(--text-secondary); line-height: 1.6;">{{ ui.confirmDialog?.message }}</p>
+    <p style="color: var(--text-secondary); line-height: 1.6;">{{ ui.confirmDialog && displayMessage(ui.confirmDialog.message) }}</p>
     <template #footer>
       <OButton variant="ghost" @click="ui.resolveConfirm(false)">{{ __t('commonUi.oconfirmdialog.cancel') }}</OButton>
       <OButton variant="danger" @click="ui.resolveConfirm(true)">{{ __t('commonUi.oconfirmdialog.confirm') }}</OButton>

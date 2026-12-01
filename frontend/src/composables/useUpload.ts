@@ -1,3 +1,4 @@
+import { errorMessage } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 import { ref } from 'vue'
@@ -53,8 +54,8 @@ export function useUpload() {
           toast.success(__t('team.useupload.hasBeenAddedToTheTransmissionQueue', { p0: result.rootName }))
         }
       }).catch((error) => {
-        const message = error instanceof Error ? error.message : __t('team.useupload.fileUploadFailed')
-        toast.error(message)
+        const message = errorMessage(error, 'team.useupload.fileUploadFailed')
+        if (message) toast.error(message)
       })
       return
     }
@@ -95,8 +96,8 @@ export function useUpload() {
         try { uploadStore.assertUploadIdentity(expected) } catch { return }
       }
       if (isFolderPickerCancel(error)) return
-      const message = error instanceof Error ? error.message : __t('commonUi.desktopupload.failedToUploadFolder')
-      toast.error(message)
+      const message = errorMessage(error, 'commonUi.desktopupload.failedToUploadFolder')
+      if (message) toast.error(message)
     }
   }
 
@@ -128,12 +129,12 @@ function registerDesktopUploadBridge(uploadStore: ReturnType<typeof useUploadSto
       toast.success(__t('transferUi.useupload.folderUploadCompleted'))
     },
     onError: (message) => {
-      toast.error(message)
+      if (message) toast.error(message)
     },
   }).catch((error) => {
     desktopUploadListenersReady = false
-    const message = error instanceof Error ? error.message : __t('transferUi.useupload.initialClientUploadFailed')
-    toast.error(message)
+    const message = errorMessage(error, 'transferUi.useupload.initialClientUploadFailed')
+    if (message) toast.error(message)
   })
 }
 

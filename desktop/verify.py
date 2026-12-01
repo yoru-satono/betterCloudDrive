@@ -108,6 +108,7 @@ class Verification:
             before = web_fingerprint(ROOT.parent / 'frontend/dist')
             self.command('locked-development-dependencies', [self.uv, '--no-config', 'sync', '--locked', '--dev',
                          '--project', ROOT, '--python', sys.executable])
+            self.command('native-i18n', [self.python, ROOT / 'check_i18n.py'])
             self.command('python-regression', [self.python, '-m', 'pytest', '-q', '--basetemp', self.work / 'pytest',
                          '-o', 'cache_dir=' + str(self.work / 'pytest-cache'), '--junitxml', self.work / 'junit.xml'])
             junit = self.work / 'junit.xml'

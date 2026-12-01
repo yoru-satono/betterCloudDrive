@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useFormatters } from '@/composables/useFormatters'
+const { formatNumber, formatSize } = useFormatters()
+import { displayMessage } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -11,7 +14,7 @@ const store = useUploadStore()
 const activeCount = computed(() => store.queue.filter(i => i.status === 'uploading' || i.status === 'pending' || i.status === 'hashing').length)
 const allDone = computed(() => store.queue.length > 0 && store.queue.every(i => i.status === 'done' || i.status === 'instant' || i.status === 'error' || i.status === 'canceled'))
 
-const statusLabel: Record<string, string> = {
+const statusLabel = computed<Record<string, string>>(() => ({
   pending: __t('transferUi.transfer.waiting'),
   hashing: __t('transferUi.transfer.calculating'),
   uploading: __t('transferUi.upload.uploading'),
@@ -20,9 +23,9 @@ const statusLabel: Record<string, string> = {
   error: __t('commonUi.transfer.fail'),
   canceled: __t('commonUi.transfer.canceled'),
   resume_required: __t('transferUi.upload.toBeContinued')
-}
+}))
 
-const formatProgress = (progress: number) => progress.toFixed(2)
+const formatProgress = (progress: number) => formatNumber(progress, 2, 2)
 
 function selectResumeFile(item: UploadItem) {
   const input = document.createElement('input')
@@ -70,7 +73,7 @@ function selectResumeFile(item: UploadItem) {
             <OButton v-if="item.status === 'error' && item.file" variant="subtle" size="sm" @click="store.retryUpload(item.id)">{{ __t('team.upload.tryAgain') }}</OButton>
             <OButton variant="danger" size="sm" @click="store.cancelUpload(item.id)">{{ __t('commonUi.oconfirmdialog.cancel') }}</OButton>
           </div>
-          <p v-if="item.error" class="upload-queue__error">{{ item.error }}</p>
+          <p v-if="item.error" class="upload-queue__error">{{ displayMessage(item.error) }}</p>
         </div>
       </div>
     </div>

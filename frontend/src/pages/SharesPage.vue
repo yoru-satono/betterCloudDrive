@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -62,7 +64,7 @@ async function copyLink(share: ShareLinkEntity) {
 }
 
 async function deleteShare(share: ShareLinkEntity) {
-  const ok = await confirm(__t('share.shares.unshare'), __t('share.shares.theSharedLinkWillBecomeInvalidImmediatelyAfterCancellation'))
+  const ok = await confirm(uiMessage('share.shares.unshare'), uiMessage('share.shares.theSharedLinkWillBecomeInvalidImmediatelyAfterCancellation'))
   if (!ok) return
   await sharesApi.deleteShare(share.id)
   toast.success(__t('share.shares.sharingCanceled'))

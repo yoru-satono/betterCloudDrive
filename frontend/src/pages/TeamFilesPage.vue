@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
+import { errorMessage, notifyError } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -143,7 +147,7 @@ onMounted(async () => {
         void store.refresh()
         toast.success(__t('team.teamfiles.teamFileUploadCompleted'))
       },
-      onError: message => toast.error(message),
+      onError: message => { if (message) toast.error(message) },
     })
   }
 })
@@ -190,7 +194,7 @@ function triggerUpload() {
       .then(result => {
         if (result.selected && result.rootName) toast.success(__t('team.useupload.hasBeenAddedToTheTransmissionQueue', { p0: result.rootName }))
       })
-      .catch(error => toast.error(error instanceof Error ? error.message : __t('team.useupload.fileUploadFailed')))
+      .catch(error => notifyError(error, 'team.useupload.fileUploadFailed'))
     return
   }
   fileInput.value?.click()
@@ -202,7 +206,7 @@ function triggerFolderUpload() {
     .then(result => {
       if (result.selected && result.rootName) toast.success(__t('team.useupload.hasBeenAddedToTheTransmissionQueue', { p0: result.rootName }))
     })
-    .catch(error => toast.error(error instanceof Error ? error.message : __t('commonUi.desktopupload.failedToUploadFolder')))
+    .catch(error => notifyError(error, 'commonUi.desktopupload.failedToUploadFolder'))
 }
 
 function handleFileInputChange(event: Event) {
@@ -288,7 +292,7 @@ async function deleteSelected() {
     toast.error(__t('team.teamfiles.theSelectedFileContainsItemsThatDoNotHaveDelete'))
     return
   }
-  const ok = await confirm(__t('team.filebrowser.confirmDeletion'), __t('team.teamfiles.movedTeamFilesToTheTrash', { p0: ids.length }))
+  const ok = await confirm(uiMessage('team.filebrowser.confirmDeletion'), uiMessage('team.teamfiles.movedTeamFilesToTheTrash', { p0: ids.length, count: ids.length }))
   if (!ok) return
   await teamsApi.deleteTeamFiles(teamId.value, ids)
   toast.success(__t('adminUi.adminteams.deleted'))
@@ -298,7 +302,7 @@ async function deleteSelected() {
 
 async function deleteSingle(file: FileEntity) {
   if (!store.permissionForFile(file.id).canDelete) return
-  const ok = await confirm(__t('team.filebrowser.confirmDeletion'), __t('team.filebrowser.moveToTheTrash', { p0: file.fileName }))
+  const ok = await confirm(uiMessage('team.filebrowser.confirmDeletion'), uiMessage('team.filebrowser.moveToTheTrash', { p0: file.fileName }))
   if (!ok) return
   await teamsApi.deleteTeamFiles(teamId.value, [file.id])
   toast.success(__t('adminUi.adminteams.deleted'))
@@ -379,7 +383,7 @@ async function openVersions(file: FileEntity) {
 
 async function deleteVersion(versionNumber: number) {
   if (!store.canWrite || !versionsTarget.value) return
-  const ok = await confirm(__t('team.filebrowser.deleteVersion'), __t('team.filebrowser.confirmToDeleteVersion', { p0: versionNumber }))
+  const ok = await confirm(uiMessage('team.filebrowser.deleteVersion'), uiMessage('team.filebrowser.confirmToDeleteVersion', { p0: versionNumber }))
   if (!ok) return
   await versionsApi.deleteTeamVersion(teamId.value, versionsTarget.value.id, versionNumber)
   toast.success(__t('team.filebrowser.versionDeleted'))
@@ -393,7 +397,7 @@ async function downloadVersion(versionNumber: number) {
 
 async function restoreVersion(versionNumber: number) {
   if (!store.canWrite || !versionsTarget.value) return
-  const ok = await confirm(__t('team.filepreview.recoveryVersion'), __t('team.filepreview.restoreVersionToCurrentFileTheCurrentFileWillBe', { p0: versionNumber }))
+  const ok = await confirm(uiMessage('team.filepreview.recoveryVersion'), uiMessage('team.filepreview.restoreVersionToCurrentFileTheCurrentFileWillBe', { p0: versionNumber }))
   if (!ok) return
   await versionsApi.restoreTeamVersion(teamId.value, versionsTarget.value.id, versionNumber)
   toast.success(__t('team.filepreview.versionRestored'))
@@ -613,7 +617,7 @@ async function updateMemberRole(member: TeamMember, role: string) {
 
 async function removeMember(member: TeamMember) {
   if (!store.canManageMembers || member.role === 'OWNER') return
-  const ok = await confirm(__t('team.teamfiles.removeMember'), __t('team.teamfiles.areYouSureYouWantToRemove', { p0: member.username }))
+  const ok = await confirm(uiMessage('team.teamfiles.removeMember'), uiMessage('team.teamfiles.areYouSureYouWantToRemove', { p0: member.username }))
   if (!ok) return
   await teamsApi.removeMember(teamId.value, member.userId)
   toast.success(__t('team.teamfiles.memberRemoved'))

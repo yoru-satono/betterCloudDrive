@@ -12,6 +12,7 @@
 - [Qt 桌面迁移前验证](QT_DESKTOP_VALIDATION.md)：独立 Windows 原型、关键链路、打包实测和迁移阻塞项。
 - [KMP 移动端开发](KMP.md)：Compose Multiplatform、Ktor、Store/Repository、跨平台边界、地址和验证矩阵。
 - [测试策略](TESTING.md)：测试分层、完整脚本、最低验证矩阵、数据清理和报告。
+- [前端国际化检测与修正指导](FRONTEND_I18N_AUDIT.md)：2026-11-30 的 Web、Qt、KMP 检测证据、缺口清单和后续修正矩阵。
 
 首次配置工具和组合启动请先阅读[开发环境准备](../getting-started/DEVELOPMENT_SETUP.md)。
 

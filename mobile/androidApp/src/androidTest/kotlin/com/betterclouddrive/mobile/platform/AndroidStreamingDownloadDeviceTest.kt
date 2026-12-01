@@ -1,11 +1,18 @@
 package com.betterclouddrive.mobile.platform
 
+import android.app.Notification
+import android.content.res.Configuration
+import android.os.LocaleList
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.betterclouddrive.mobile.core.model.StoredSession
 import com.betterclouddrive.mobile.core.network.AuthenticatedHttpClient
 import com.betterclouddrive.mobile.core.network.TransferApi
 import com.betterclouddrive.mobile.core.platform.SecureSessionStore
 import com.betterclouddrive.mobile.core.platform.ServerSettingsStore
+import com.betterclouddrive.mobile.feature.transfers.TransferTask
+import com.betterclouddrive.mobile.feature.transfers.TransferStatus
+import com.betterclouddrive.mobile.feature.transfers.TransferDirection
 import com.betterclouddrive.mobile.feature.transfers.TransferScope
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -112,6 +119,66 @@ class AndroidStreamingDownloadDeviceTest {
         } finally {
             files.deleteTemp(taskId)
             server.close()
+        }
+    }
+
+    @Test
+    fun streamingBatchProgressUsesCurrentLanguageWithoutRestartingTheDownload() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val original = Configuration(context.resources.configuration)
+        val payload = ByteArray(2 * 1024 * 1024) { (it % 251).toByte() }
+        val server = MockWebServer().apply { start() }
+        val baseUrl = server.url("/").toString().removeSuffix("/")
+        val http = AuthenticatedHttpClient(HttpClient(OkHttp), initialServerBaseUrl = baseUrl,
+            secureSessionStore = DeviceSessionStore(StoredSession("access", "refresh", Long.MAX_VALUE, baseUrl)),
+            serverSettingsStore = DeviceServerStore(baseUrl), allowCleartextServer = true)
+        val files = AndroidTransferFileAccess(context)
+        val taskId = "stream-i18n-${System.nanoTime()}"
+        val task = TransferTask(id = taskId, direction = TransferDirection.DOWNLOAD, status = TransferStatus.RUNNING,
+            serverBaseUrl = baseUrl, scope = TransferScope.Personal(), fileName = "stream{1}.bin",
+            bytesTotal = payload.size.toLong(), createdAt = 1, updatedAt = 1)
+        val notifications = mutableListOf<Notification>()
+        var bytes = 0L
+        fun publish() {
+            val tag = if (notifications.size == 1) "zh-CN" else "en-US"
+            instrumentation.runOnMainSync {
+                val config = Configuration(context.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tag)) }
+                @Suppress("DEPRECATION")
+                context.resources.updateConfiguration(config, context.resources.displayMetrics)
+            }
+            notifications += transferNotification(context, taskId, "stale batch text", task.copy(bytesDone = bytes))
+        }
+        try {
+            http.initialize()
+            server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(payload))
+                .throttleBody(64 * 1024L, 50, TimeUnit.MILLISECONDS).build())
+            withTimeout(15_000) {
+                TransferApi(http).download(TransferScope.Personal(), fileId = 7, rangeStart = 0) { status, _, channel ->
+                    assertEquals(HttpStatusCode.OK, status)
+                    files.appendTemp(taskId, channel) { count -> bytes += count; publish() }
+                }
+            }
+            assertTrue(notifications.size >= 3)
+            assertEquals("BetterCloudDrive file transfer", notifications[0].extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("BetterCloudDrive 文件传输", notifications[1].extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("BetterCloudDrive file transfer", notifications[2].extras.getString(Notification.EXTRA_TITLE))
+            assertEquals(listOf("暂停", "取消"), notifications[1].actions.map { it.title.toString() })
+            assertEquals(listOf("Pause", "Cancel"), notifications[2].actions.map { it.title.toString() })
+            assertTrue(notifications[1].extras.getString(Notification.EXTRA_TEXT)!!.contains("下载"))
+            assertTrue(notifications.none { it.extras.getString(Notification.EXTRA_TEXT)!!.contains("stale batch text") })
+            assertTrue(notifications.all { it.extras.getString(Notification.EXTRA_TEXT)!!.contains("stream{1}.bin") })
+            assertEquals(payload.size.toLong(), bytes)
+            assertEquals(payload.md5(), files.tempMd5(taskId))
+            assertEquals(1, server.requestCount)
+        } finally {
+            files.deleteTemp(taskId)
+            server.close()
+            instrumentation.runOnMainSync {
+                @Suppress("DEPRECATION")
+                context.resources.updateConfiguration(original, context.resources.displayMetrics)
+            }
+            transferNotification(context, taskId, "", task)
         }
     }
 

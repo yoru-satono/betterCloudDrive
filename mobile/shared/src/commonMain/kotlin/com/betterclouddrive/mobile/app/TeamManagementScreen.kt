@@ -226,8 +226,8 @@ private fun TeamOverviewCard(team: TeamSummary) {
             Text(strings.format(MobileString.TeamRoleValue, strings[MobileString.Role], strings[team.role.labelKey()]))
             Text(strings.format(
                 MobileString.TeamQuota,
-                formatFileSize(team.storageUsed),
-                formatFileSize(team.storageQuota),
+                formatFileSize(team.storageUsed, strings.locale),
+                formatFileSize(team.storageQuota, strings.locale),
             ))
         }
     }

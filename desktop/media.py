@@ -341,6 +341,18 @@ class PlayerWindow(QWidget):
             self.player.setAudioOutput(None)
         self.identity = ''
 
+    def retranslate(self, locale):
+        self.locale = locale
+        playing = self.player and self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        self.play_button.setText(message('pause' if playing else 'play', locale))
+        self.volume_label.setText(message('volume', locale))
+        self.fullscreen_button.setText(message('fullscreen', locale))
+        self.retry_button.setText(message('retry', locale))
+        if self.last_error_code:
+            self.message.setText(message(self.last_error_code, locale))
+        elif self.message.text():
+            self.message.setText(message('loading', locale))
+
     def loading(self, name, locale='en-US'):
         self.stop_source()
         self.setWindowTitle(name)
@@ -349,7 +361,9 @@ class PlayerWindow(QWidget):
         self.position.setEnabled(False)
         self.play_button.setEnabled(False)
         self.play_button.setText(message('play', locale))
+        self.last_error_code = None
         self.message.setText(message('loading', locale))
+        self.retranslate(locale)
         self.retry_button.hide()
 
     def load(self, identity, url, name, locale='en-US', opened_at=None):
@@ -381,7 +395,9 @@ class PlayerWindow(QWidget):
         self.position.setValue(0)
         self.position.setEnabled(False)
         self.retry_button.hide()
+        self.last_error_code = None
         self.message.setText(message('loading', locale))
+        self.retranslate(locale)
         self.player.setSource(QUrl(url))
         self.player.play()
 

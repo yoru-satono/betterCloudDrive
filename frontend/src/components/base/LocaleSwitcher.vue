@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { i18n, locale, localeLoading, setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
+const saving = ref(false)
 const t = i18n.global.t
 const localeOptions = computed(() => {
   let displayNames: Intl.DisplayNames | undefined
@@ -20,15 +21,19 @@ const localeOptions = computed(() => {
 
 async function change(event: Event) {
   const next = (event.target as HTMLSelectElement).value as SupportedLocale
-  if (auth.isLoggedIn) await auth.updateLocale(next)
-  else await setLocale(next)
+  if (saving.value) return
+  saving.value = true
+  try {
+    if (auth.isLoggedIn) await auth.updateLocale(next)
+    else await setLocale(next)
+  } finally { saving.value = false }
 }
 </script>
 
 <template>
   <label class="locale-switcher">
     <span class="sr-only">{{ t('ui.language') }}</span>
-    <select :value="locale" :aria-label="t('ui.language')" :disabled="localeLoading" data-testid="locale-switcher" @change="change">
+    <select :value="locale" :aria-label="t('ui.language')" :disabled="localeLoading || saving" data-testid="locale-switcher" @change="change">
       <option v-for="option in localeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
     </select>
   </label>

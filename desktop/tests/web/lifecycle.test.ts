@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import axios from 'axios'
 const bridge = vi.hoisted(() => ({
-  invoke: vi.fn(), rawInvoke: vi.fn(), waitForConnection: vi.fn(() => Promise.resolve()),
+  isLocaleSyncEnabled: () => false, invoke: vi.fn(), rawInvoke: vi.fn(), waitForConnection: vi.fn(() => Promise.resolve()),
   listen: vi.fn(() => Promise.resolve(() => {})),
   configureConnection: vi.fn(), isConnectionConfirmed: vi.fn(() => true),
 }))

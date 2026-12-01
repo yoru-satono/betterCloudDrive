@@ -274,7 +274,7 @@ class Validation(PreviewChecks):
 
     def security(self):
         need(self.page.evaluate("typeof window.qt==='undefined'"), "QT_EXPOSED_IN_MAIN_WORLD")
-        need(self.page.evaluate("window.__BCD_RUNTIME__?.kind==='qt' && Object.isFrozen(window.__BCD_RUNTIME__) && Object.keys(window.__BCD_RUNTIME__).sort().join(',')==='apiBaseUrl,kind,webBaseUrl'"), 'PUBLIC_RUNTIME_CONFIGURATION_INVALID')
+        need(self.page.evaluate("window.__BCD_RUNTIME__?.kind==='qt' && Object.isFrozen(window.__BCD_RUNTIME__) && Object.keys(window.__BCD_RUNTIME__).sort().join(',')==='apiBaseUrl,kind,locale,webBaseUrl'"), 'PUBLIC_RUNTIME_CONFIGURATION_INVALID')
         need(self.page.evaluate("(() => {const frame=document.createElement('iframe');document.body.append(frame);const isolated=typeof frame.contentWindow.__BCD_RUNTIME__==='undefined' && typeof frame.contentWindow.qt==='undefined';frame.remove();return isolated})()"), 'RUNTIME_EXPOSED_IN_SUBFRAME')
         try:
             self.page.invoke("download_desktop_file", {})

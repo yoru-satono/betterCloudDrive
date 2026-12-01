@@ -6,7 +6,7 @@ import { useFormatters } from '@/composables/useFormatters'
 
 const props = defineProps<{ days: WarehouseDay[] }>()
 const { t } = useI18n()
-const { formatSize } = useFormatters()
+const { formatSize, formatNumber } = useFormatters()
 const selected = ref<'active_users' | 'uploads' | 'download_attempts' | 'current_bytes'>('active_users')
 const values = computed(() => props.days.map((day) => {
   const metrics = selected.value === 'current_bytes' ? day.capacity : day.usage
@@ -27,7 +27,7 @@ const segments = computed(() => {
 })
 function display(value: number | null) {
   if (value == null) return t('warehouse.noData')
-  return selected.value === 'current_bytes' ? formatSize(value) : value.toLocaleString()
+  return selected.value === 'current_bytes' ? formatSize(value) : formatNumber(value)
 }
 </script>
 

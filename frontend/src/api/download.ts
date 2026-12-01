@@ -1,9 +1,10 @@
+import { MessageError, message } from '@/platform/messages'
+import { errorMessage } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 import api from './client'
 import { toast } from 'vue-sonner'
 import { getApiBaseUrl } from '@/config/runtime'
-import { resolveMessage } from '@/i18n'
 import {
   isDesktopDownloadRuntime,
   startQueuedDesktopFileDownload,
@@ -25,8 +26,8 @@ function responseHeader(headers: Record<string, unknown> | undefined, name: stri
 export const saveBlobResponse = async (response: { data: Blob; headers?: Record<string, unknown> }, fallbackFileName: string) => {
   const contentType = responseHeader(response.headers, 'content-type')
   if (contentType.includes('application/json')) {
-    const payload = JSON.parse(await response.data.text()) as { messageKey?: string; messageParams?: Record<string, string | number | boolean | null> }
-    throw new Error(resolveMessage(payload.messageKey || 'error.downloadFailed', payload.messageParams))
+    const payload = JSON.parse(await response.data.text()) as { code?: string | number; messageKey?: string; messageParams?: Record<string, string | number | boolean | null> }
+    throw new MessageError(message(payload.messageKey || 'error.downloadFailed', payload.messageParams, payload.code))
   }
 
   const url = URL.createObjectURL(response.data)
@@ -60,7 +61,7 @@ export const downloadFile = async (fileId: number, fileName: string) => {
     const { data } = await api.post<{ code: number; data: { url: string } }>(`/download/${fileId}/ticket`, undefined, { suppressToast: true })
     triggerBrowserDownload(data.data.url, fileName)
   } catch (e) {
-    const msg = e instanceof Error ? e.message : __t('transferUi.download.downloadFailed')
+    const msg = errorMessage(e, 'transferUi.download.downloadFailed')
     toast.error(msg)
   }
 }
@@ -76,7 +77,7 @@ export const downloadTeamFile = async (teamId: number, fileId: number, fileName:
     const { data } = await api.post<{ code: number; data: { url: string } }>(`/teams/${teamId}/download/${fileId}/ticket`, undefined, { suppressToast: true })
     triggerBrowserDownload(data.data.url, fileName)
   } catch (e) {
-    const msg = e instanceof Error ? e.message : __t('transferUi.download.downloadFailed')
+    const msg = errorMessage(e, 'transferUi.download.downloadFailed')
     toast.error(msg)
   }
 }
@@ -92,7 +93,7 @@ export const downloadFolderZip = async (fileId: number, folderName: string) => {
     const { data } = await api.post<{ code: number; data: { url: string } }>(`/download/folders/${fileId}/zip/ticket`, undefined, { suppressToast: true })
     triggerBrowserDownload(data.data.url, `${folderName}.zip`)
   } catch (e) {
-    const msg = e instanceof Error ? e.message : __t('transferUi.download.downloadFailed')
+    const msg = errorMessage(e, 'transferUi.download.downloadFailed')
     toast.error(msg)
   }
 }
@@ -108,7 +109,7 @@ export const downloadTeamFolderZip = async (teamId: number, fileId: number, fold
     await api.post(`/teams/${teamId}/download/folders/${fileId}/zip/tasks`, undefined, { suppressToast: true })
     toast.success(__t('transferUi.download.theZipTaskHasBeenSubmittedAndCanBeDownloaded'))
   } catch (e) {
-    const msg = e instanceof Error ? e.message : __t('transferUi.download.downloadFailed')
+    const msg = errorMessage(e, 'transferUi.download.downloadFailed')
     toast.error(msg)
   }
 }
@@ -130,7 +131,7 @@ export const downloadSharedFile = async (shareCode: string, fileId: number, file
     )
     await saveBlobResponse(res, fileName)
   } catch (e) {
-    const msg = e instanceof Error ? e.message : __t('transferUi.download.downloadFailed')
+    const msg = errorMessage(e, 'transferUi.download.downloadFailed')
     toast.error(msg)
   }
 }
@@ -144,7 +145,7 @@ export const downloadSharedFolderZip = async (shareCode: string, fileId: number,
     )
     await saveBlobResponse(res, `${folderName}.zip`)
   } catch (e) {
-    const msg = e instanceof Error ? e.message : __t('transferUi.download.downloadFailed')
+    const msg = errorMessage(e, 'transferUi.download.downloadFailed')
     toast.error(msg)
   }
 }

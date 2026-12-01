@@ -10,7 +10,15 @@ import httpx
 
 
 class DesktopError(Exception):
-    """Only stable, non-sensitive error codes cross the desktop bridge."""
+    """Only stable codes and semantic message parameters cross the bridge."""
+
+    def __init__(self, code, message_key=None, message_params=None):
+        super().__init__(code)
+        self.descriptor = {"code": code}
+        if isinstance(message_key, str) and message_key.startswith("error."):
+            self.descriptor["messageKey"] = message_key
+            self.descriptor["messageParams"] = message_params if isinstance(message_params, dict) else {}
+
 
 
 class Interrupted(Exception):
@@ -38,7 +46,12 @@ def envelope(response):
     if response.status_code == 403:
         raise DesktopError("PERMISSION_DENIED")
     if response.status_code >= 400:
-        raise DesktopError(f"HTTP_{response.status_code}")
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {}
+        raise DesktopError(f"HTTP_{response.status_code}", payload.get("messageKey") if isinstance(payload, dict) else None,
+                           payload.get("messageParams") if isinstance(payload, dict) else None)
     try:
         value = response.json()
     except ValueError:
@@ -50,7 +63,7 @@ def envelope(response):
     if value.get("code") in (403, 403001, 403002, 403003):
         raise DesktopError("PERMISSION_DENIED")
     if value.get("code") != 200:
-        raise DesktopError(f"API_{value.get('code', 'INVALID')}")
+        raise DesktopError(f"API_{value.get('code', 'INVALID')}", value.get("messageKey"), value.get("messageParams"))
     return value.get("data")
 
 

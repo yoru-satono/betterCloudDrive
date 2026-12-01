@@ -37,6 +37,7 @@ class M1Validation(Validation):
             target = self.api.base.replace("localhost", "127.0.0.1")
         need(target != self.api.base, "M1_REQUIRES_LOOPBACK_BACKEND")
         self.page.click('button[aria-controls="desktop-connection-settings"]')
+        self.page.wait("!!document.querySelector('#desktop-connection-settings input')")
         print("m1: connection form", flush=True)
         def fill(value):
             self.page.evaluate("(() => { const e=document.querySelector('#desktop-connection-settings input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e," + json.dumps(value) + ");e.dispatchEvent(new Event('input',{bubbles:true}));return true})()")

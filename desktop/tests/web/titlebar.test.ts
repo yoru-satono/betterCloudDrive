@@ -7,7 +7,7 @@ const settings = vi.hoisted(() => ({
 }))
 vi.mock('@/config/runtime', () => settings)
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: null }) }))
-vi.mock('@/platform/desktop', () => ({ getCurrentWindow: () => ({}) }))
+vi.mock('@/platform/desktop', () => ({ isLocaleSyncEnabled: () => false, getCurrentWindow: () => ({}) }))
 import DesktopTitleBar from '../../../frontend/src/components/layout/DesktopTitleBar.vue'
 it.each(['success', 'failure'])('keeps settings open until native save %s and preserves failed input', async outcome => {
   let resolve!: () => void, reject!: (error: Error) => void

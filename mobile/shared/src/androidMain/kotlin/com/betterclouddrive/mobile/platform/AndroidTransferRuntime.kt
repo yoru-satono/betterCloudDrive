@@ -235,7 +235,7 @@ class AndroidTransferWorker(context: Context, params: WorkerParameters) : Corout
         val strings = androidMobileStrings(applicationContext)
         setForeground(transferForegroundInfo(applicationContext, batchId, strings[MobileString.NotificationPreparing]))
         return when (AndroidRuntime.executeBatch(taskIds) { task ->
-            setForeground(transferForegroundInfo(applicationContext, batchId, task.notificationText(strings), task))
+            setForeground(transferForegroundInfo(applicationContext, batchId, task.notificationText(androidMobileStrings(applicationContext)), task))
         }) {
             TransferRunResult.RETRY -> Result.retry()
             else -> Result.success()
@@ -266,7 +266,7 @@ class AndroidTransferJobService : JobService() {
                 setNotification(
                     params,
                     params.jobId,
-                    transferNotification(this@AndroidTransferJobService, batchId, task.notificationText(strings), task),
+                    transferNotification(this@AndroidTransferJobService, batchId, task.notificationText(androidMobileStrings(this@AndroidTransferJobService)), task),
                     JOB_END_NOTIFICATION_POLICY_REMOVE,
                 )
                 transferred[task.id] = task.direction to task.bytesDone.coerceAtLeast(0)
@@ -327,7 +327,7 @@ fun transferNotification(context: Context, batchId: String, text: String, task: 
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.stat_sys_upload)
         .setContentTitle(strings[MobileString.NotificationTransferTitle])
-        .setContentText(text)
+        .setContentText(task?.notificationText(strings) ?: text)
         .setProgress(100, progress, task?.bytesTotal?.let { it <= 0 } ?: true)
         .setOngoing(true)
     task?.takeIf { it.status in setOf(TransferStatus.QUEUED, TransferStatus.PREPARING, TransferStatus.RUNNING) }?.let {

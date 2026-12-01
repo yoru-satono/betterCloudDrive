@@ -1,5 +1,5 @@
-import { i18n as __i18n } from '@/i18n'
-const __t = __i18n.global.t
+import type { NativeFailure } from '@/platform/transferErrors'
+import { transferMessage } from '@/platform/transferErrors'
 import { invoke } from '@/platform/desktop'
 import { listen, type UnlistenFn } from '@/platform/desktop'
 import { ensureFreshAccessToken } from './client'
@@ -28,6 +28,7 @@ export interface TransferNode {
   bytesDone: number
   bytesTotal: number
   error: string | null
+  failure?: NativeFailure | null
   localPath: string | null
   targetPath: string | null
   remoteFileId: number | null
@@ -116,7 +117,7 @@ export async function registerTransferListeners(handlers: {
   if (!isDesktopTransferRuntime()) return () => undefined
   const unlisten = await Promise.all([
     listen<TransferQueue>('transfer:queue-updated', event => handlers.onQueueUpdated(event.payload)),
-    listen<{ message?: string }>('transfer:error', event => handlers.onError(event.payload.message || __t('desktop.desktoptransfer.transferFailed'))),
+    listen<{ message?: string; failure?: NativeFailure }>('transfer:error', event => handlers.onError(transferMessage(event.payload.message || 'COMMAND_FAILED', event.payload.failure))),
   ])
   return () => {
     unlisten.forEach((dispose: UnlistenFn) => dispose())

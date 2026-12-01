@@ -470,7 +470,7 @@ private fun OrganizationFilesContent(
                                 Icon(if (file.isFolder) Icons.Default.Folder else Icons.Default.Description, null)
                                 Column(Modifier.weight(1f)) {
                                     Text(file.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(if (file.isFolder) strings[MobileString.Folder] else formatFileSize(file.fileSize))
+                                    Text(if (file.isFolder) strings[MobileString.Folder] else formatFileSize(file.fileSize, strings.locale))
                                 }
                                 menu(file)
                             }
@@ -638,8 +638,8 @@ private fun OrganizationFileDetail(
         title = { Text(file.fileName) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OrganizationDetailRow(strings[MobileString.Type], file.mimeType ?: file.fileType)
-            OrganizationDetailRow(strings[MobileString.Size], formatFileSize(file.fileSize))
-            OrganizationDetailRow(strings[MobileString.UpdatedAt], formatDate(file.updatedAt))
+            OrganizationDetailRow(strings[MobileString.Size], formatFileSize(file.fileSize, strings.locale))
+            OrganizationDetailRow(strings[MobileString.UpdatedAt], formatDate(file.updatedAt, strings.locale))
         } },
         confirmButton = { if (!file.isFolder) Button(onClick = onPreview) { Text(strings[MobileString.Preview]) } },
         dismissButton = { Row {

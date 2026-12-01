@@ -58,6 +58,8 @@ import com.betterclouddrive.mobile.core.model.TeamTask
 import com.betterclouddrive.mobile.core.platform.DocumentPicker
 import com.betterclouddrive.mobile.core.platform.DownloadRequest
 import com.betterclouddrive.mobile.core.platform.LocalDateTimeService
+import com.betterclouddrive.mobile.core.localization.auditActionLabel
+import com.betterclouddrive.mobile.core.localization.targetTypeLabel
 import com.betterclouddrive.mobile.feature.teams.TeamAuditDraft
 import com.betterclouddrive.mobile.feature.teams.TeamAuditState
 import com.betterclouddrive.mobile.feature.teams.TeamTasksState
@@ -262,11 +264,11 @@ private fun AuditLogList(
             items(state.logs, key = { it.id }) { log -> Card(onClick = { onOpen(log) }, modifier = Modifier.fillMaxWidth().testTag("team-audit-${log.id}")) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(log.action, style = MaterialTheme.typography.titleSmall)
+                        Text(auditActionLabel(log.action, strings), style = MaterialTheme.typography.titleSmall)
                         Text(strings[if (log.result == 1) MobileString.AuditSuccess else MobileString.AuditFailure],
                             color = if (log.result == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                     }
-                    Text(strings.format(MobileString.AuditTargetValue, log.targetType ?: "—", log.targetId ?: "", log.createdAt ?: "—"), style = MaterialTheme.typography.bodySmall)
+                    Text(strings.format(MobileString.AuditTargetValue, targetTypeLabel(log.targetType, strings), log.targetId ?: "", formatDate(log.createdAt, strings.locale)), style = MaterialTheme.typography.bodySmall)
                     Text(strings.format(MobileString.AuditActorValue, log.actorUserId ?: "—", log.statusCode ?: "—"), style = MaterialTheme.typography.bodySmall)
                 }
             } }
@@ -280,11 +282,12 @@ private fun AuditLogList(
 @Composable
 private fun AuditDetailDialog(log: TeamOperationLog, strings: MobileStrings, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(log.action) },
+    title = { Text(auditActionLabel(log.action, strings)) },
     text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(strings.format(MobileString.AuditActorDetail, log.actorUserId ?: "—"))
-        Text(strings.format(MobileString.AuditTargetDetail, log.targetType ?: "—", log.targetId ?: "—"))
+        Text(strings.format(MobileString.AuditTargetDetail, targetTypeLabel(log.targetType, strings), log.targetId ?: "—"))
         Text(strings.format(MobileString.AuditStatusDetail, log.result, log.statusCode ?: "—"))
+        Text(log.action)
         Text(log.details ?: "—")
         log.requestId?.let { Text(strings.format(MobileString.RequestIdValue, it), style = MaterialTheme.typography.bodySmall) }
         log.traceId?.let { Text(strings.format(MobileString.TraceIdValue, it), style = MaterialTheme.typography.bodySmall) }
@@ -378,7 +381,7 @@ private fun TeamTaskCard(
                 color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             Text(strings.format(MobileString.TaskStatusProgress, taskStatusLabel(task.status, strings), task.progress.coerceIn(0, 100)))
             if (task.isActive) LinearProgressIndicator({ task.progress.coerceIn(0, 100) / 100f }, Modifier.fillMaxWidth())
-            Text(task.createdAt ?: "—", style = MaterialTheme.typography.bodySmall)
+            Text(formatDate(task.createdAt, strings.locale), style = MaterialTheme.typography.bodySmall)
             taskResult(task, strings)?.let { Text(it, color = if (task.status == "FAILED") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
             if (state.downloadingTaskId == task.id) {
                 val total = state.downloadTotalBytes
@@ -405,8 +408,8 @@ private fun taskTitle(task: TeamTask, strings: MobileStrings): String = strings[
 }]
 
 private fun taskResult(task: TeamTask, strings: MobileStrings): String? = when {
-    task.errorMessageKey == "task.failed" -> strings.format(MobileString.TaskFailed, taskParam(task, "taskType") ?: task.taskType)
-    task.resultMessageKey == "task.succeeded" -> strings.format(MobileString.TaskSucceeded, taskParam(task, "taskType") ?: task.taskType)
+    task.errorMessageKey == "task.failed" -> strings.format(MobileString.TaskFailed, taskFilterLabel(taskParam(task, "taskType") ?: task.taskType, strings))
+    task.resultMessageKey == "task.succeeded" -> strings.format(MobileString.TaskSucceeded, taskFilterLabel(taskParam(task, "taskType") ?: task.taskType, strings))
     task.resultMessageKey == "task.resultExpired" -> strings[MobileString.TaskResultExpired]
     task.errorMessageKey != null -> strings[MobileString.TaskFailedGeneric]
     else -> null
@@ -422,7 +425,7 @@ private fun taskFilterLabel(value: String?, strings: MobileStrings): String = if
     "ONLYOFFICE_SAVE" -> strings[MobileString.TaskOnlyOfficeSave]
     "THUMBNAIL" -> strings[MobileString.TaskThumbnail]
     "TEAM_CLEANUP" -> strings[MobileString.TaskTeamCleanup]
-    else -> value
+    else -> strings[MobileString.TaskUnknown]
 }
 
 private fun taskStatusLabel(value: String, strings: MobileStrings): String = strings[when (value) {

@@ -70,12 +70,12 @@ private fun officeHtml(server: String, configJson: String): String = """
         config.events = Object.assign({}, events, {
           onAppReady: function () { bcdKmpOffice.appReady(); },
           onDocumentReady: function () { bcdKmpOffice.documentReady(); },
-          onError: function (event) { bcdKmpOffice.error(JSON.stringify(event || {})); }
+          onError: function (event) { bcdKmpOffice.error('document'); }
         });
         window.bcdEditor = new DocsAPI.DocEditor('editor', config);
       } catch (error) {
-        document.body.innerText = String(error);
-        bcdKmpOffice.error(String(error));
+        document.body.textContent = '';
+        bcdKmpOffice.error('script');
       }
     </script></body></html>
 """.trimIndent()
@@ -83,5 +83,5 @@ private fun officeHtml(server: String, configJson: String): String = """
 private class OfficeBridge(private val onStatus: (UiMessage) -> Unit) {
     @JavascriptInterface fun appReady() = onStatus(UiMessage(MobileString.OfficeAppReady))
     @JavascriptInterface fun documentReady() = onStatus(UiMessage(MobileString.OfficeDocumentReady))
-    @JavascriptInterface fun error(message: String) = onStatus(UiMessage(MobileString.OfficeError, listOf(message)))
+    @JavascriptInterface fun error(message: String) = onStatus(UiMessage(if (message == "script") MobileString.OfficeScriptFailed else MobileString.OfficeDocumentFailed))
 }

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
+import { businessLabel } from '@/composables/businessLabels'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye } from '@lucide/vue'
@@ -376,7 +379,7 @@ async function resendInvite(invite: TeamInvite) {
 }
 
 async function cancelInvite(invite: TeamInvite) {
-  const ok = await confirm(t('teamSettings.confirm.cancelInviteTitle'), t('teamSettings.confirm.cancelInvite', { email: invite.email }))
+  const ok = await confirm(uiMessage('teamSettings.confirm.cancelInviteTitle'), uiMessage('teamSettings.confirm.cancelInvite', { email: invite.email }))
   if (!ok) return
   await teamsApi.cancelInvite(teamId.value, invite.id)
   toast.success(t('teamSettings.toast.inviteCanceled'))
@@ -393,7 +396,7 @@ async function createTeamTag() {
 
 async function deleteTeamTag(tag: TagEntity) {
   if (!canManage.value) return
-  const ok = await confirm(t('teamSettings.confirm.deleteTagTitle'), t('teamSettings.confirm.deleteTag', { name: tag.tagName }))
+  const ok = await confirm(uiMessage('teamSettings.confirm.deleteTagTitle'), uiMessage('teamSettings.confirm.deleteTag', { name: tag.tagName }))
   if (!ok) return
   await teamsApi.deleteTeamTag(teamId.value, tag.id)
   toast.success(t('teamSettings.toast.tagDeleted'))
@@ -414,7 +417,7 @@ async function updateMemberRole(member: TeamMember, role: string) {
 
 async function removeMember(member: TeamMember) {
   if (!canManage.value || member.role === 'OWNER') return
-  const ok = await confirm(t('teamSettings.confirm.removeMemberTitle'), t('teamSettings.confirm.removeMember', { name: member.username }))
+  const ok = await confirm(uiMessage('teamSettings.confirm.removeMemberTitle'), uiMessage('teamSettings.confirm.removeMember', { name: member.username }))
   if (!ok) return
   await teamsApi.removeMember(teamId.value, member.userId)
   toast.success(t('teamSettings.toast.memberRemoved'))
@@ -423,7 +426,7 @@ async function removeMember(member: TeamMember) {
 
 async function transferOwner(member: TeamMember) {
   if (!isOwner.value || member.role === 'OWNER') return
-  const ok = await confirm(t('teamSettings.confirm.transferTitle'), t('teamSettings.confirm.transfer', { name: member.username }))
+  const ok = await confirm(uiMessage('teamSettings.confirm.transferTitle'), uiMessage('teamSettings.confirm.transfer', { name: member.username }))
   if (!ok) return
   const { data } = await teamsApi.transferTeamOwner(teamId.value, member.userId)
   team.value = data.data
@@ -434,7 +437,7 @@ async function transferOwner(member: TeamMember) {
 
 async function leaveTeam() {
   if (isOwner.value) return
-  const ok = await confirm(t('teamSettings.confirm.leaveTitle'), t('teamSettings.confirm.leave'))
+  const ok = await confirm(uiMessage('teamSettings.confirm.leaveTitle'), uiMessage('teamSettings.confirm.leave'))
   if (!ok) return
   await teamsApi.leaveTeam(teamId.value)
   teamsStore.removeTeam(teamId.value)
@@ -444,7 +447,7 @@ async function leaveTeam() {
 
 async function deleteTeam() {
   if (!isOwner.value || !team.value) return
-  const ok = await confirm(t('teamSettings.confirm.deleteTeamTitle'), t('teamSettings.confirm.deleteTeam', { name: team.value.name }))
+  const ok = await confirm(uiMessage('teamSettings.confirm.deleteTeamTitle'), uiMessage('teamSettings.confirm.deleteTeam', { name: team.value.name }))
   if (!ok) return
   await teamsApi.deleteTeam(teamId.value)
   teamsStore.removeTeam(teamId.value)
@@ -522,7 +525,7 @@ async function submitEdit() {
 
 async function deleteShare(share: ShareLinkEntity) {
   if (!canManageShare(share)) return
-  const ok = await confirm(t('teamSettings.confirm.cancelShareTitle'), t('teamSettings.confirm.cancelShare'))
+  const ok = await confirm(uiMessage('teamSettings.confirm.cancelShareTitle'), uiMessage('teamSettings.confirm.cancelShare'))
   if (!ok) return
   await teamsApi.deleteTeamShare(teamId.value, share.id)
   toast.success(t('teamSettings.toast.shareCanceled'))
@@ -619,8 +622,8 @@ onMounted(async () => {
             <div class="team-activity__main">
               <div class="team-activity__summary">{{ resolveMessage(activity.summaryKey, activity.summaryParams) }}</div>
               <div class="team-activity__meta">
-                <span class="font-mono">{{ activity.action }}</span>
-                <span v-if="activity.targetType">{{ activity.targetType }} {{ activity.targetId || '' }}</span>
+                <span class="font-mono">{{ businessLabel('actions', activity.action) }}</span>
+                <span v-if="activity.targetType">{{ businessLabel('targets', activity.targetType) }} {{ activity.targetId || '' }}</span>
                 <span v-if="activity.actorUserId">{{ t('teamSettings.ui.userId', { id: activity.actorUserId }) }}</span>
               </div>
             </div>
@@ -636,7 +639,7 @@ onMounted(async () => {
       <section class="team-section">
         <div class="team-section__title">
           <h3>{{ t('team.teamsettings.missionCenter') }}</h3>
-          <p>{{ t('team.teamsettings.auditExportZipThumbnailOnlineDocumentSavingAndCleaningTasks', { p0: tasksTotal }) }}</p>
+          <p>{{ t('team.teamsettings.auditExportZipThumbnailOnlineDocumentSavingAndCleaningTasks', { p0: tasksTotal, count: tasksTotal }) }}</p>
         </div>
         <div class="team-audit__filters">
           <select v-model="taskStatus" @change="filterTeamTasks">
@@ -656,15 +659,15 @@ onMounted(async () => {
             <div class="team-tasks__main">
               <div class="team-tasks__title">{{ resolveMessage(task.titleKey, task.titleParams) }}</div>
               <div class="team-tasks__meta">
-                <span class="font-mono">{{ task.taskType }}</span>
+                <span class="font-mono">{{ businessLabel('tasks', task.taskType) }}</span>
                 <span>{{ formatDateFull(task.createdAt) }}</span>
-                <span v-if="task.targetType">{{ task.targetType }} {{ task.targetId || '' }}</span>
+                <span v-if="task.targetType">{{ businessLabel('targets', task.targetType) }} {{ task.targetId || '' }}</span>
               </div>
               <div v-if="task.errorMessageKey" class="team-tasks__error">{{ resolveMessage(task.errorMessageKey, task.errorMessageParams) }}</div>
               <div v-else-if="task.resultMessageKey" class="team-tasks__result">{{ resolveMessage(task.resultMessageKey, task.resultMessageParams) }}</div>
             </div>
             <div class="team-tasks__side">
-              <span class="team-tasks__status" :class="`team-tasks__status--${task.status.toLowerCase()}`">{{ task.status }}</span>
+              <span class="team-tasks__status" :class="`team-tasks__status--${task.status.toLowerCase()}`">{{ businessLabel('statuses', task.status) }}</span>
               <span class="font-mono">{{ task.progress }}%</span>
               <OButton
                 v-if="task.status === 'SUCCEEDED' && ['AUDIT_EXPORT', 'FOLDER_ZIP'].includes(task.taskType) && task.resultFileName"
@@ -678,7 +681,7 @@ onMounted(async () => {
         </div>
         <div v-if="tasksTotal > TEAM_TASK_PAGE_SIZE" class="team-collection__pagination">
           <OButton variant="ghost" size="sm" :disabled="tasksPage === 1" @click="goTaskPage(tasksPage - 1)">{{ t('commonUi.adminlogs.previousPage') }}</OButton>
-          <span class="font-mono">{{ t('team.teamsettings.pageTotalTasks', { p0: tasksPage, p1: tasksTotalPages, p2: tasksTotal }) }}</span>
+          <span class="font-mono">{{ t('team.teamsettings.pageTotalTasks', { p0: tasksPage, p1: tasksTotalPages, p2: tasksTotal, count: tasksTotal }) }}</span>
           <OButton variant="ghost" size="sm" :disabled="tasksPage >= tasksTotalPages" @click="goTaskPage(tasksPage + 1)">{{ t('commonUi.adminlogs.nextPage') }}</OButton>
         </div>
       </section>
@@ -686,7 +689,7 @@ onMounted(async () => {
       <section class="team-section">
         <div class="team-section__title">
           <h3>{{ t('commonUi.adminteams.member') }}</h3>
-          <p>{{ t('team.teamsettings.members', { p0: members.length }) }}</p>
+          <p>{{ t('team.teamsettings.members', { p0: members.length, count: members.length }) }}</p>
         </div>
         <div v-if="canManage" class="team-members__add">
           <input v-model="addUsername" :placeholder="t('commonUi.desktopsettings.username')" @keyup.enter="addMember" />
@@ -767,7 +770,7 @@ onMounted(async () => {
         </div>
         <div v-if="tagFilesTotal > TEAM_COLLECTION_PAGE_SIZE" class="team-collection__pagination">
           <OButton variant="ghost" size="sm" :disabled="tagFilesPage === 1" @click="goTagFilesPage(tagFilesPage - 1)">{{ t('commonUi.adminlogs.previousPage') }}</OButton>
-          <span class="font-mono">{{ t('team.teamsettings.pageTotalFiles', { p0: tagFilesPage, p1: tagFilesTotalPages, p2: tagFilesTotal }) }}</span>
+          <span class="font-mono">{{ t('team.teamsettings.pageTotalFiles', { p0: tagFilesPage, p1: tagFilesTotalPages, p2: tagFilesTotal, count: tagFilesTotal }) }}</span>
           <OButton variant="ghost" size="sm" :disabled="tagFilesPage >= tagFilesTotalPages" @click="goTagFilesPage(tagFilesPage + 1)">{{ t('commonUi.adminlogs.nextPage') }}</OButton>
         </div>
       </section>
@@ -794,7 +797,7 @@ onMounted(async () => {
         </div>
         <div v-if="favoritesTotal > TEAM_COLLECTION_PAGE_SIZE" class="team-collection__pagination">
           <OButton variant="ghost" size="sm" :disabled="favoritesPage === 1" @click="goFavoritesPage(favoritesPage - 1)">{{ t('commonUi.adminlogs.previousPage') }}</OButton>
-          <span class="font-mono">{{ t('team.teamsettings.pageTotalFiles', { p0: favoritesPage, p1: favoritesTotalPages, p2: favoritesTotal }) }}</span>
+          <span class="font-mono">{{ t('team.teamsettings.pageTotalFiles', { p0: favoritesPage, p1: favoritesTotalPages, p2: favoritesTotal, count: favoritesTotal }) }}</span>
           <OButton variant="ghost" size="sm" :disabled="favoritesPage >= favoritesTotalPages" @click="goFavoritesPage(favoritesPage + 1)">{{ t('commonUi.adminlogs.nextPage') }}</OButton>
         </div>
       </section>
@@ -842,7 +845,7 @@ onMounted(async () => {
       <section v-if="canManage" class="team-section">
         <div class="team-section__title">
           <h3>{{ t('adminUi.adminlogs.auditLog') }}</h3>
-          <p>{{ t('team.teamsettings.recordTeamMembersFilesSharesVersionsTagsAndQuotaOperations', { p0: auditTotal }) }}</p>
+          <p>{{ t('team.teamsettings.recordTeamMembersFilesSharesVersionsTagsAndQuotaOperations', { p0: auditTotal, count: auditTotal }) }}</p>
         </div>
         <div class="team-audit__filters">
           <OInput v-model="auditAction" :placeholder="t('team.teamsettings.actionSuchAsFileDelete')" @keyup.enter="filterAuditLogs" />
@@ -860,9 +863,9 @@ onMounted(async () => {
         <div v-else class="team-audit">
           <div v-for="log in auditLogs" :key="log.id" class="team-audit__row">
             <div class="team-audit__time font-mono">{{ formatDateFull(log.createdAt) }}</div>
-            <div class="team-audit__action font-mono">{{ log.action }}</div>
-            <div class="team-audit__target">{{ log.targetType || '-' }} {{ log.targetId || '' }}</div>
-            <div class="team-audit__details">{{ log.details || '-' }}</div>
+            <div class="team-audit__action font-mono">{{ businessLabel('actions', log.action) }}</div>
+            <div class="team-audit__target">{{ businessLabel('targets', log.targetType || '-') }} {{ log.targetId || '' }}</div>
+            <details class="team-audit__details"><summary>{{ t('commonUi.adminlogs.details') }}</summary><code>{{ log.action }}</code><p>{{ log.details || '-' }}</p></details>
           </div>
         </div>
         <div v-if="auditTotal > TEAM_AUDIT_PAGE_SIZE" class="team-collection__pagination">

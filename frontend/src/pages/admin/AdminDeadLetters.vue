@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { businessLabel } from '@/composables/businessLabels'
 import { computed, onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import OButton from '@/components/base/OButton.vue'
@@ -124,12 +125,12 @@ onMounted(load)
         <tbody>
           <tr v-for="record in records" :key="record.id">
             <td><input type="checkbox" :checked="selected.has(record.id)" :disabled="record.status !== 'OPEN'" @change="toggle(record.id)" /></td>
-            <td><strong>{{ record.originalQueue }}</strong><small>{{ record.taskType }}</small></td>
-            <td>{{ record.failureCategory }}</td>
+            <td><strong>{{ record.originalQueue }}</strong><small>{{ businessLabel('tasks', record.taskType) }}</small></td>
+            <td>{{ businessLabel('categories', record.failureCategory) }}</td>
             <td>{{ record.deliveryCount }}</td>
             <td><code>{{ record.requestId || record.traceId || '—' }}</code></td>
             <td>{{ formatDateFull(record.lastFailedAt) }}</td>
-            <td><span class="status" :class="`status--${record.status.toLowerCase()}`">{{ record.status }}</span></td>
+            <td><span class="status" :class="`status--${record.status.toLowerCase()}`">{{ businessLabel('statuses', record.status) }}</span></td>
             <td class="actions">
               <OButton size="sm" :disabled="record.status !== 'OPEN' || actionLoading" @click="replay([record.id])">{{ t('admin.deadLetter.replay') }}</OButton>
               <OButton size="sm" variant="danger" :disabled="record.status !== 'OPEN' || actionLoading" @click="discard(record)">{{ t('admin.deadLetter.discard') }}</OButton>

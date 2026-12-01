@@ -522,7 +522,7 @@ private fun PersonalFileRow(
             Column(Modifier.weight(1f)) {
                 Text(file.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (file.isFolder) strings[MobileString.Folder] else "${formatFileSize(file.fileSize)} · ${formatDate(file.updatedAt)}",
+                    if (file.isFolder) strings[MobileString.Folder] else "${formatFileSize(file.fileSize, strings.locale)} · ${formatDate(file.updatedAt, strings.locale)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -575,7 +575,7 @@ private fun PersonalFileCard(
             )
             Text(file.fileName, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                if (file.isFolder) strings[MobileString.Folder] else formatFileSize(file.fileSize),
+                if (file.isFolder) strings[MobileString.Folder] else formatFileSize(file.fileSize, strings.locale),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -970,9 +970,9 @@ private fun FileDetailContent(
         Icon(Icons.Default.Description, contentDescription = strings[MobileString.File], tint = MaterialTheme.colorScheme.primary)
         Text(file.fileName, style = MaterialTheme.typography.headlineSmall)
         DetailRow(strings[MobileString.Type], file.mimeType ?: strings[MobileString.File])
-        DetailRow(strings[MobileString.Size], formatFileSize(file.fileSize))
-        DetailRow(strings[MobileString.UpdatedAt], formatDate(file.updatedAt))
-        DetailRow(strings[MobileString.CreatedAt], formatDate(file.createdAt))
+        DetailRow(strings[MobileString.Size], formatFileSize(file.fileSize, strings.locale))
+        DetailRow(strings[MobileString.UpdatedAt], formatDate(file.updatedAt, strings.locale))
+        DetailRow(strings[MobileString.CreatedAt], formatDate(file.createdAt, strings.locale))
         DetailRow("MD5", file.md5Hash ?: "—")
         DetailRow(strings[MobileString.VersionCount], file.versionCount.toString())
         OutlinedButton(
@@ -1015,16 +1015,8 @@ private fun DetailRow(label: String, value: String) {
     }
 }
 
-internal fun formatFileSize(bytes: Long): String = when {
-    bytes <= 0 -> "0 B"
-    bytes < 1024 -> "$bytes B"
-    bytes < 1024 * 1024 -> "${bytes / 1024} KiB"
-    bytes < 1024L * 1024 * 1024 -> "${bytes / (1024 * 1024)} MiB"
-    else -> "${bytes / (1024L * 1024 * 1024)} GiB"
-}
+internal fun formatFileSize(bytes: Long, locale: com.betterclouddrive.mobile.core.localization.MobileLocale = com.betterclouddrive.mobile.core.localization.MobileLocale.ENGLISH_US): String =
+    com.betterclouddrive.mobile.core.localization.displayFileSize(bytes, locale)
 
-internal fun formatDate(value: String?): String = value
-    ?.takeIf(String::isNotBlank)
-    ?.take(19)
-    ?.replace('T', ' ')
-    ?: "—"
+internal fun formatDate(value: String?, locale: com.betterclouddrive.mobile.core.localization.MobileLocale = com.betterclouddrive.mobile.core.localization.MobileLocale.ENGLISH_US): String =
+    com.betterclouddrive.mobile.core.localization.platformDisplayFormatter().date(value, locale)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { businessLabel } from '@/composables/businessLabels'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -274,9 +275,9 @@ onMounted(loadAuditLogs)
           <div class="log-row audit-grid">
             <span class="font-mono">{{ formatDateFull(log.createdAt) }}</span>
             <span :class="resultClass(log.result)">{{ resultText(log.result) }}</span>
-            <span class="font-mono" :style="{ color: actionColor(log.actionType) }">{{ log.actionType }}</span>
+            <span class="font-mono" :style="{ color: actionColor(log.actionType) }">{{ businessLabel('actions', log.actionType) }} <code>{{ log.actionType }}</code></span>
             <span class="font-mono">{{ log.userId ?? '-' }}</span>
-            <span>{{ log.targetType || '-' }}<span v-if="log.targetId" class="font-mono"> #{{ log.targetId }}</span></span>
+            <span>{{ businessLabel('targets', log.targetType || '-') }}<span v-if="log.targetId" class="font-mono"> #{{ log.targetId }}</span></span>
             <span class="font-mono">{{ log.statusCode ?? '-' }}</span>
             <span class="font-mono">{{ log.durationMs ?? '-' }} ms</span>
             <button class="id-button font-mono" :title="log.traceId || ''" @click="copyText(log.traceId)">

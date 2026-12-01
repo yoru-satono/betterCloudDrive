@@ -158,10 +158,13 @@ class DesktopWindow(QMainWindow):
         super().closeEvent(event)
 
 
+from native_i18n import LocaleState, profile_path, text
+
+
 class Bridge(QObject):
     response = Signal(str)
     event = Signal(str)
-    completed = Signal(str, object, str)
+    completed = Signal(str, object, object)
     native_event = Signal(str, object)
     media_ready = Signal(str, str, str, str)
     media_failed = Signal(str, str)
@@ -169,6 +172,7 @@ class Bridge(QObject):
     def __init__(self, window, engine, args):
         super().__init__(window)
         self.window, self.engine, self.args = window, engine, args
+        self.locale_state = getattr(args, "locale_state", None) or LocaleState()
         self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="desktop-command")
         self.completed.connect(self.deliver)
         self.native_event.connect(self.receive_event)
@@ -281,8 +285,10 @@ class Bridge(QObject):
         self.engine.clear_session()
         self.close_players()
 
-    @Slot(str, object, str)
+    @Slot(str, object, object)
     def deliver(self, identity, result, error):
+        failure = error.descriptor if isinstance(error, PocError) else ({"code": error} if error else None)
+        error = str(error) if error else ""
         request = self.media_requests.pop(identity, None)
         if request and error and request['intent'] == self.media_intent:
             if self.players and self.command_contexts.get(identity) == self.engine.context():
@@ -290,7 +296,7 @@ class Bridge(QObject):
         context = self.command_contexts.pop(identity, None)
         if context is not None and context != self.engine.context():
             result, error = None, "SESSION_CHANGED"
-        self.response.emit(json.dumps({"id": identity, "result": result, "error": error or None}))
+        self.response.emit(json.dumps({"id": identity, "result": result, "error": error or None, "failure": failure if error != "SESSION_CHANGED" else {"code": error}}))
 
     def background(self, identity, operation):
         def run():
@@ -301,7 +307,7 @@ class Bridge(QObject):
                 result = operation()
                 self.completed.emit(identity, result, "")
             except Exception as error:
-                self.completed.emit(identity, None, str(error) if isinstance(error, PocError) else "COMMAND_FAILED")
+                self.completed.emit(identity, None, error if isinstance(error, PocError) else "COMMAND_FAILED")
         self.workers.submit(run)
 
     @Slot(str)
@@ -362,22 +368,31 @@ class Bridge(QObject):
                                  "size": p.frame_size, "firstFrameSeconds": p.first_frame_at - p.opened_at if p.first_frame_at else None} for p in self.players],
                     "mediaRequests": self.gateway.active_requests}, "")
                 return
+            elif command == "app:locale":
+                result = self.locale_state.set(args.get("locale"))
+                for player in self.players:
+                    player.retranslate(self.locale_state.locale)
+                if self.media_current:
+                    self.media_current["locale"] = self.locale_state.locale
+                    self.media_current["args"]["locale"] = self.locale_state.locale
+                self.deliver(identity, result, "")
+                return
             elif command == "app:theme":
                 mode = args.get("theme")
                 if mode not in (None, "light", "dark"):
                     raise PocError("INVALID_THEME")
                 QApplication.styleHints().setColorScheme({None: Qt.ColorScheme.Unknown, "light": Qt.ColorScheme.Light, "dark": Qt.ColorScheme.Dark}[mode])
             elif command == "choose_default_download_directory":
-                folder = QFileDialog.getExistingDirectory(self.window, "Choose download directory")
+                folder = QFileDialog.getExistingDirectory(self.window, text("desktop.picker.downloadDirectory", self.locale_state.locale))
                 self.deliver(identity, folder or None, "")
                 return
             elif command in ("upload_desktop_files", "upload_desktop_folder"):
                 folder = command == "upload_desktop_folder"
                 if folder:
-                    selected = QFileDialog.getExistingDirectory(self.window, "Choose upload folder")
+                    selected = QFileDialog.getExistingDirectory(self.window, text("desktop.picker.uploadFolder", self.locale_state.locale))
                     paths = [selected] if selected else []
                 else:
-                    paths, _ = QFileDialog.getOpenFileNames(self.window, "Choose upload files")
+                    paths, _ = QFileDialog.getOpenFileNames(self.window, text("desktop.picker.uploadFiles", self.locale_state.locale), "", text("desktop.picker.allFiles", self.locale_state.locale))
                 if not paths:
                     self.deliver(identity, {"selected": False}, "")
                     return
@@ -393,10 +408,10 @@ class Bridge(QObject):
                 name = tree["fileName"] if tree else data["fileName"]
                 directory = self.engine.settings["defaultDownloadDir"]
                 if folder:
-                    directory = directory or QFileDialog.getExistingDirectory(self.window, "Choose download directory")
+                    directory = directory or QFileDialog.getExistingDirectory(self.window, text("desktop.picker.downloadDirectory", self.locale_state.locale))
                     target = str(Path(directory) / safe_name(name)) if directory else ""
                 else:
-                    target = str(Path(directory) / safe_name(name)) if directory else QFileDialog.getSaveFileName(self.window, "Save download", safe_name(name))[0]
+                    target = str(Path(directory) / safe_name(name)) if directory else QFileDialog.getSaveFileName(self.window, text("desktop.picker.saveDownload", self.locale_state.locale), safe_name(name), text("desktop.picker.allFiles", self.locale_state.locale))[0]
                 if not target:
                     self.deliver(identity, {"saved": False}, "")
                     return
@@ -409,19 +424,19 @@ class Bridge(QObject):
                 self.media_intent += 1
                 request = {'intent': self.media_intent, 'context': args['_context'],
                            'args': {k: v for k, v in args.items() if not k.startswith('_')},
-                           'locale': 'zh-CN' if str(args.get('locale', '')).startswith('zh') else 'en-US',
+                           'locale': self.locale_state.locale,
                            'opened_at': time.monotonic()}
                 self.media_requests[identity] = request
                 self.media_current = request
                 if self.players:
-                    self.players[0].loading(args.get('fileName', 'Video'), request['locale'])
+                    self.players[0].loading(args.get('fileName') or text('media.controls.video', self.locale_state.locale), request['locale'])
                 def prepare():
                     try:
                         if request['intent'] != self.media_intent:
                             raise PocError('MEDIA_SUPERSEDED')
                         self.engine.require_context(args["_context"])
                         identity_key, url = self.gateway.register(args["fileId"], args.get("teamId"), context=args["_context"])
-                        self.media_ready.emit(identity, identity_key, url, args.get("fileName", "Video"))
+                        self.media_ready.emit(identity, identity_key, url, args.get("fileName") or text("media.controls.video", self.locale_state.locale))
                     except Exception as error:
                         self.completed.emit(identity, None, str(error) if isinstance(error, PocError) else "VIDEO_OPEN_FAILED")
                 self.workers.submit(prepare)
@@ -433,9 +448,9 @@ class Bridge(QObject):
             self.deliver(identity, None, str(error) if isinstance(error, PocError) else "INVALID_COMMAND")
 
 
-def inject_channel(page, origin, api_base, web_base):
+def inject_channel(page, origin, api_base, web_base, locale=None):
     # Public startup defaults only. Native authorization stays in the isolated channel.
-    config = json.dumps({'kind': 'qt', 'apiBaseUrl': api_base, 'webBaseUrl': web_base})
+    config = json.dumps({'kind': 'qt', 'apiBaseUrl': api_base, 'webBaseUrl': web_base, 'locale': locale})
     bootstrap = QWebEngineScript()
     bootstrap.setName("bcd-runtime")
     bootstrap.setSourceCode("if (window === window.top && location.origin === " + json.dumps(origin)
@@ -478,7 +493,7 @@ class StartupError(Exception):
 def prepare_host(args, root):
     web = args.web_root or root.parent / "frontend" / "dist"
     if not (web / "index.html").is_file():
-        raise StartupError("Desktop pages are missing. Run uv run python build.py in desktop first.")
+        raise StartupError("desktop.startup.pagesMissing")
     try:
         api_url(args.api_base)
         web_base = urlsplit(getattr(args, 'web_base', 'http://127.0.0.1:3000'))
@@ -486,23 +501,24 @@ def prepare_host(args, root):
                 or web_base.username or web_base.password or web_base.query or web_base.fragment):
             raise PocError('INVALID_WEB_BASE')
     except PocError:
-        raise StartupError("The API or Web address is invalid. Use HTTP(S); the API path must end in /api/v1.") from None
+        raise StartupError("desktop.startup.invalidAddress") from None
     if not 1 <= args.port <= 65535 or (args.debug_port is not None and not 1 <= args.debug_port <= 65535):
-        raise StartupError("The desktop and debug ports must be between 1 and 65535.")
-    profile = (args.profile or Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local/share"))) / "BetterCloudDriveQt").resolve()
+        raise StartupError("desktop.startup.invalidPorts")
+    profile = profile_path(args)
     marker = profile / ".bcd-qt-desktop"
     if profile.exists() and any(profile.iterdir()) and not marker.is_file():
-        raise StartupError("This Profile directory belongs to another application. Choose a new empty directory with --profile.")
+        raise StartupError("desktop.startup.foreignProfile")
     profile.mkdir(parents=True, exist_ok=True)
-    marker.touch()
+    if not marker.exists():
+        marker.touch()
     profile_lock = QLockFile(str(profile / "instance.lock"))
     if not profile_lock.tryLock(0):
-        raise StartupError("This Profile is already open. Close its client or choose a different --profile directory.")
+        raise StartupError("desktop.startup.lockedProfile")
     try:
         server = StaticServer(web, args.port)
     except OSError:
         profile_lock.unlock()
-        raise StartupError("The desktop loopback port is unavailable. Close the conflicting application or choose another --port.") from None
+        raise StartupError("desktop.startup.portUnavailable") from None
     return profile, profile_lock, server
 
 
@@ -541,12 +557,15 @@ def main():
         os.environ["QTWEBENGINE_REMOTE_DEBUGGING"] = f"127.0.0.1:{args.debug_port}"
     root = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
     app = create_application(root)
+    args.locale_state = LocaleState(profile_path(args))
+    app.locale_state = args.locale_state
     try:
         profile, profile_lock, server = prepare_host(args, root)
     except (StartupError, OSError) as error:
-        message = str(error) if isinstance(error, StartupError) else "Cannot read or create the desktop Profile. Check its directory permissions."
-        QMessageBox.critical(None, "BetterCloudDrive startup failed", message)
+        key = str(error) if isinstance(error, StartupError) else "desktop.startup.profileUnavailable"
+        QMessageBox.critical(None, text("desktop.startup.title", args.locale_state.locale), text(key, args.locale_state.locale))
         return 1
+    args.locale_state.bind(profile)
     with ExitStack() as cleanup:
         cleanup.callback(profile_lock.unlock)
         cleanup.callback(server.server_close)
@@ -582,7 +601,7 @@ def main():
         channel = QWebChannel(page)
         channel.registerObject("bridge", bridge)
         page.setWebChannel(channel, QWebEngineScript.ScriptWorldId.ApplicationWorld)
-        inject_channel(page, origin, args.api_base, args.web_base)
+        inject_channel(page, origin, args.api_base, args.web_base, args.locale_state.locale)
         view.setUrl(QUrl(origin + "/"))
         window.show()
         return app.exec()
@@ -595,7 +614,7 @@ if __name__ == "__main__":
         # Do not expose exception text, which may contain paths or credentials.
         app = QApplication.instance()
         if app:
-            QMessageBox.critical(None, "BetterCloudDrive startup failed", "Desktop initialization failed. Check the Profile permissions and rebuild the desktop pages. Try a new --profile directory if local state is damaged.")
+            QMessageBox.critical(None, text("desktop.startup.title", getattr(getattr(app, "locale_state", None), "locale", None)), text("desktop.startup.failed", getattr(getattr(app, "locale_state", None), "locale", None)))
         elif sys.stderr:
             print("DESKTOP_STARTUP_FAILED", file=sys.stderr)
         sys.exit(1)

@@ -23,7 +23,7 @@ const typeFilter = ref<NotificationTypeFilter | ''>('')
 const page = ref(1)
 const total = ref(0)
 const pageSize = 20
-const typeOptions: Array<{ label: string; value: NotificationTypeFilter | '' }> = [
+const typeOptions = computed<Array<{ label: string; value: NotificationTypeFilter | '' }>>(() => ([
   { label: __t('notificationUi.notifications.allTypes'), value: '' },
   { label: __t('team.notifications.teamInvitation'), value: 'TEAM_INVITE' },
   { label: __t('notificationUi.notifications.invitationAccepted'), value: 'TEAM_INVITE_ACCEPT' },
@@ -39,7 +39,7 @@ const typeOptions: Array<{ label: string; value: NotificationTypeFilter | '' }> 
   { label: __t('notificationUi.notifications.memberRemoval'), value: 'TEAM_MEMBER_REMOVE' },
   { label: __t('notificationUi.notifications.transferOfOwnership'), value: 'TEAM_OWNER_TRANSFER' },
   { label: __t('notificationUi.notifications.documentSaveFailed'), value: 'TEAM_OFFICE_SAVE_FAILED' },
-]
+]))
 const emptyTitle = computed(() => {
   if (unreadOnly.value && typeFilter.value) return __t('notificationUi.notifications.noMatchingUnreadNotificationsYet')
   if (unreadOnly.value) return __t('notificationUi.notifications.noUnreadNotificationsYet')

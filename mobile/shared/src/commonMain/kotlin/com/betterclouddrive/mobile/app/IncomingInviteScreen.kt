@@ -61,7 +61,7 @@ fun IncomingInviteScreen(
                         invite.email,
                         strings[invite.role.label()],
                     ))
-                    Text(strings.format(MobileString.InviteExpires, invite.expiresAt ?: "—"))
+                    Text(strings.format(MobileString.InviteExpires, formatDate(invite.expiresAt, strings.locale)))
                     state.error?.let { Text(strings.resolve(it).orEmpty(), color = MaterialTheme.colorScheme.error) }
                     when {
                         state.acceptedTeamId != null -> {

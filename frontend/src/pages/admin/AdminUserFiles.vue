@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -23,7 +25,7 @@ const files = ref<FileEntity[]>([])
 const loading = ref(false)
 const detailOpen = ref(false)
 const detail = ref<FileEntity | null>(null)
-const stack = ref<Array<{ id: number | null; name: string }>>([{ id: null, name: __t('adminUi.adminuserfiles.rootDirectory') }])
+const stack = ref<Array<{ id: number | null; name: string }>>([{ id: null, name: '' }])
 const currentParentId = computed(() => stack.value[stack.value.length - 1].id)
 
 async function load() {
@@ -54,7 +56,7 @@ async function openDetail(file: FileEntity) {
 }
 
 async function deleteFile(file: FileEntity) {
-  const ok = await confirm(__t('adminUi.adminuserfiles.administratorDeletesFiles'), __t('adminUi.adminuserfiles.confirmToDelete', { p0: file.fileName }))
+  const ok = await confirm(uiMessage('adminUi.adminuserfiles.administratorDeletesFiles'), uiMessage('adminUi.adminuserfiles.confirmToDelete', { p0: file.fileName }))
   if (!ok) return
   await adminApi.deleteFile(file.id)
   toast.success(__t('adminUi.adminuserfiles.fileDeleted'))
@@ -69,7 +71,7 @@ onMounted(load)
     <div class="page-header">
       <div>
         <h2>{{ __t('commonUi.adminlogs.user') }}{{ userId }}{{ __t('adminUi.adminuserfiles.files') }}</h2>
-        <p class="text-muted" style="font-size:12px;margin-top:2px">{{ stack.map(item => item.name).join(' / ') }}</p>
+        <p class="text-muted" style="font-size:12px;margin-top:2px">{{ stack.map(item => item.id == null ? __t('adminUi.adminuserfiles.rootDirectory') : item.name).join(' / ') }}</p>
       </div>
       <OButton variant="ghost" :disabled="stack.length <= 1 || loading" @click="goBack">{{ __t('adminUi.adminuserfiles.returnToPreviousLevel') }}</OButton>
     </div>

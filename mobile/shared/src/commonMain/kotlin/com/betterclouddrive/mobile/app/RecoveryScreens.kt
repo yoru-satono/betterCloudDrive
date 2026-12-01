@@ -104,8 +104,8 @@ fun PersonalRecycleBinScreen(
                                     Icon(if (item.isFolder) Icons.Default.Folder else Icons.Default.DeleteForever, null)
                                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                         Text(item.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(if (item.isFolder) strings[MobileString.Folder] else formatFileSize(item.fileSize))
-                                        Text(strings.format(MobileString.DeletedAtValue, formatDate(item.deletedAt)))
+                                        Text(if (item.isFolder) strings[MobileString.Folder] else formatFileSize(item.fileSize, strings.locale))
+                                        Text(strings.format(MobileString.DeletedAtValue, formatDate(item.deletedAt, strings.locale)))
                                     }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -195,7 +195,7 @@ fun PersonalVersionsScreen(
                                     Icon(Icons.Default.History, null)
                                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                         Text(strings.format(MobileString.VersionNumber, version.versionNumber))
-                                        Text(strings.format(MobileString.VersionMetadata, formatFileSize(version.fileSize), formatDate(version.createdAt)))
+                                        Text(strings.format(MobileString.VersionMetadata, formatFileSize(version.fileSize, strings.locale), formatDate(version.createdAt, strings.locale)))
                                         Text(strings.format(MobileString.Md5Value, version.md5Hash ?: "—"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
@@ -294,8 +294,8 @@ fun TeamRecycleBinScreen(
                                 Icon(if (item.isFolder) Icons.Default.Folder else Icons.Default.DeleteForever, null)
                                 Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                     Text(item.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(if (item.isFolder) strings[MobileString.Folder] else formatFileSize(item.fileSize))
-                                    Text(strings.format(MobileString.DeletedAtValue, formatDate(item.deletedAt)))
+                                    Text(if (item.isFolder) strings[MobileString.Folder] else formatFileSize(item.fileSize, strings.locale))
+                                    Text(strings.format(MobileString.DeletedAtValue, formatDate(item.deletedAt, strings.locale)))
                                 }
                                 Box {
                                     IconButton(
@@ -398,7 +398,7 @@ fun TeamVersionsScreen(
                                     Icon(Icons.Default.History, null)
                                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                         Text(strings.format(MobileString.VersionNumber, version.versionNumber))
-                                        Text(strings.format(MobileString.VersionMetadata, formatFileSize(version.fileSize), formatDate(version.createdAt)))
+                                        Text(strings.format(MobileString.VersionMetadata, formatFileSize(version.fileSize, strings.locale), formatDate(version.createdAt, strings.locale)))
                                         Text(strings.format(MobileString.Md5Value, version.md5Hash ?: "—"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }

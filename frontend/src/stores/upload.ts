@@ -1,8 +1,9 @@
+import { transferDescriptor } from '@/platform/transferErrors'
+import { message, errorDescriptor, type DisplayMessage } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 import { defineStore } from 'pinia'
 import { ref, onScopeDispose } from 'vue'
-import { resolveMessage } from '@/i18n'
 import SparkMD5 from 'spark-md5'
 import * as uploadApi from '@/api/upload'
 import { cancelDesktopUpload } from '@/api/desktopUpload'
@@ -42,7 +43,7 @@ export interface UploadItem {
   status: UploadStatus
   progress: number
   chunkProgress: string
-  error: string | null
+  error: DisplayMessage
   uploadId?: string
   fileSize?: number
   md5Hash?: string
@@ -71,6 +72,7 @@ interface DesktopUploadPatch {
   progress: number
   chunkProgress: string
   error?: string | null
+  failure?: import('@/platform/transferErrors').NativeFailure | null
   uploadId?: string | null
   fileSize: number
   md5Hash?: string | null
@@ -157,7 +159,7 @@ export const useUploadStore = defineStore('upload', () => {
       status: 'resume_required',
       progress: 0,
       chunkProgress: '',
-      error: __t('transferUi.upload.pleaseReselectThisFileToContinueUploading'),
+      error: message('transferUi.upload.pleaseReselectThisFileToContinueUploading'),
       uploadId: record.sessionId,
       fileSize: record.fileSize,
       md5Hash: record.md5Hash,
@@ -175,7 +177,7 @@ export const useUploadStore = defineStore('upload', () => {
       if (!current) return
       Object.assign(current, {
         status: 'error' as UploadStatus,
-        error: expired ? __t('transferUi.upload.theResumeSessionHasExpiredPleaseUploadAgain') : uploadError(error),
+        error: expired ? message('transferUi.upload.theResumeSessionHasExpiredPleaseUploadAgain') : uploadError(error),
         resumable: !expired,
       })
     }))
@@ -194,7 +196,7 @@ export const useUploadStore = defineStore('upload', () => {
     const existing = queue.value.find(entry => entry.id === item.id)
     const next = normalizeUploadPatch({
       ...item,
-      error: item.error ?? null,
+      error: item.error ? transferDescriptor(item.error, item.failure) : null,
       uploadId: item.uploadId ?? undefined,
       md5Hash: item.md5Hash ?? undefined,
       desktop: true,
@@ -272,7 +274,7 @@ export const useUploadStore = defineStore('upload', () => {
 
     try {
       if (!item.file) {
-        update({ status: 'resume_required', error: __t('transferUi.upload.pleaseReselectThisFileToContinueUploading') })
+        update({ status: 'resume_required', error: message('transferUi.upload.pleaseReselectThisFileToContinueUploading') })
         return
       }
       update({ status: 'hashing' })
@@ -282,7 +284,7 @@ export const useUploadStore = defineStore('upload', () => {
       if (item.uploadId && item.md5Hash && item.md5Hash !== md5) {
         update({
           status: 'resume_required',
-          error: __t('transferUi.upload.theSelectedFileDoesNotMatchTheResumeUploadTask'),
+          error: message('transferUi.upload.theSelectedFileDoesNotMatchTheResumeUploadTask'),
           progress: 0,
         })
         return
@@ -474,7 +476,7 @@ export const useUploadStore = defineStore('upload', () => {
     const item = queue.value.find(q => q.id === id)
     if (!item) return
     if (!item.file) {
-      Object.assign(item, { status: 'resume_required' as UploadStatus, error: __t('transferUi.upload.pleaseReselectThisFileToContinueUploading') })
+      Object.assign(item, { status: 'resume_required' as UploadStatus, error: message('transferUi.upload.pleaseReselectThisFileToContinueUploading') })
       return
     }
     Object.assign(item, { status: 'pending' as UploadStatus, error: null, started: false })
@@ -518,8 +520,7 @@ function delay(ms: number) {
 }
 
 function uploadError(error: unknown) {
-  const envelope = (error as { response?: { data?: { messageKey?: string } } })?.response?.data
-  return envelope?.messageKey ? resolveMessage(envelope.messageKey) : error instanceof Error ? error.message : __t('transferUi.upload.uploadFailed')
+  return errorDescriptor(error, 'transferUi.upload.uploadFailed')
 }
 
 function normalizeUploadPatch(patch: Partial<UploadItem>) {

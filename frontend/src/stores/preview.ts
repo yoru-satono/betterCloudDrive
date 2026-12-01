@@ -1,3 +1,4 @@
+import { message, displayMessage, type DisplayMessage } from '@/platform/messages'
 import { isQtRuntime } from '@/platform/environment'
 import { defineStore } from 'pinia'
 import { ref, onScopeDispose } from 'vue'
@@ -5,7 +6,7 @@ import { previewFile } from '@/api/download'
 import { getOfficeConfig, getTeamOfficeConfig } from '@/api/office'
 import type { FileEntity } from '@/types/file'
 import type { OnlyOfficeConfigResponse } from '@/types/office'
-import { i18n, locale } from '@/i18n'
+import { locale } from '@/i18n'
 import { invoke } from '@/platform/desktop'
 import { identityRevision } from '@/platform/identity'
 import { toast } from 'vue-sonner'
@@ -18,18 +19,18 @@ const previewTarget = (file: FileEntity) => isText(file) ? { ...file, mimeType: 
   : videoMime(file) ? { ...file, mimeType: videoMime(file) } : file
 export const usePreviewStore = defineStore('preview', () => {
   const open = ref(false), target = ref<FileEntity | null>(null), teamId = ref<number | null>(null)
-  const url = ref(''), error = ref(''), loading = ref(false)
+  const url = ref(''), error = ref<DisplayMessage>(null), loading = ref(false)
   const officeConfig = ref<OnlyOfficeConfigResponse | null>(null), officeMode = ref(false)
   let revision = 0, mediaRevision = 0
   const revokeUrl = () => { if (url.value) URL.revokeObjectURL(url.value); url.value = '' }
   const current = (request: number, identity: number) => request === revision && identity === identityRevision()
-  const failed = () => i18n.global.t('file.preview.thisFileCannotBePreviewedAtTheMoment')
+  const failed = () => message('file.preview.thisFileCannotBePreviewedAtTheMoment')
   function closePreview() {
     revision++
     open.value = false
     target.value = null
     teamId.value = null
-    error.value = ''
+    error.value = null
     loading.value = false
     officeConfig.value = null
     officeMode.value = false
@@ -42,7 +43,7 @@ export const usePreviewStore = defineStore('preview', () => {
     if (!target.value || !officeMode.value) return
     const request = ++revision, identity = identityRevision(), file = target.value, team = teamId.value
     loading.value = true
-    error.value = ''
+    error.value = null
     officeConfig.value = null
     try {
       const response = team ? await getTeamOfficeConfig(team, file.id) : await getOfficeConfig(file.id)
@@ -55,7 +56,7 @@ export const usePreviewStore = defineStore('preview', () => {
       const request = ++mediaRevision, identity = identityRevision()
       try { await invoke('media:open', { fileId: file.id, fileName: file.fileName, teamId: context?.teamId, locale: locale.value }) }
       catch (failure) {
-        if (request === mediaRevision && identity === identityRevision() && !String(failure).includes('MEDIA_SUPERSEDED')) toast.error(failed())
+        if (request === mediaRevision && identity === identityRevision() && !String(failure).includes('MEDIA_SUPERSEDED')) toast.error(displayMessage(failed()))
       }
       return
     }
@@ -65,7 +66,7 @@ export const usePreviewStore = defineStore('preview', () => {
     teamId.value = context?.teamId ?? null
     open.value = true
     loading.value = true
-    error.value = ''
+    error.value = null
     officeConfig.value = null
     officeMode.value = OFFICE.has(file.fileName.split('.').pop()?.toLowerCase() || '')
     if (officeMode.value) return refreshOfficeConfig()

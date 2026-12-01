@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
+import { errorMessage, notifyError } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -61,7 +65,7 @@ async function permanentDelete() {
   if (!selectedCanDelete.value) return
   const ids = [...selected.value]
   if (!ids.length) return
-  const ok = await confirm(__t('team.recyclebin.deletePermanently'), __t('team.teamrecyclebin.teamFilesWillBePermanentlyDeletedAndCannotBeRecovered', { p0: ids.length }))
+  const ok = await confirm(uiMessage('team.recyclebin.deletePermanently'), uiMessage('team.teamrecyclebin.teamFilesWillBePermanentlyDeletedAndCannotBeRecovered', { p0: ids.length, count: ids.length }))
   if (!ok) return
   await teamsApi.permanentDeleteTeamFiles(teamId.value, ids)
   toast.success(__t('team.recyclebin.permanentlyDeleted'))
@@ -70,7 +74,7 @@ async function permanentDelete() {
 
 async function emptyBin() {
   if (!canEmpty.value) return
-  const ok = await confirm(__t('team.teamrecyclebin.emptyTheTeamRecycleBin'), __t('team.teamrecyclebin.allFilesInTheTeamRecycleBinWillBePermanently'))
+  const ok = await confirm(uiMessage('team.teamrecyclebin.emptyTheTeamRecycleBin'), uiMessage('team.teamrecyclebin.allFilesInTheTeamRecycleBinWillBePermanently'))
   if (!ok) return
   await teamsApi.emptyTeamRecycleBin(teamId.value)
   toast.success(__t('team.teamrecyclebin.theTeamRecycleBinHasBeenEmptied'))
@@ -87,7 +91,7 @@ async function toggle(id: number) {
       const response = await teamsApi.getTeamFileEffectivePermission(teamId.value, id)
       permissions.value[id] = response.data.data
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : __t('error.internal'))
+      notifyError(error, 'error.internal')
       return
     }
   }

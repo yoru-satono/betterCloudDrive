@@ -104,7 +104,7 @@ fun NotificationsScreen(
                         ) {
                             Text(notificationTitle(item, strings), fontWeight = if (item.isRead) FontWeight.Normal else FontWeight.Bold)
                             Text(notificationContent(item, strings), style = MaterialTheme.typography.bodyMedium)
-                            Text(item.createdAt ?: "—", style = MaterialTheme.typography.labelSmall)
+                            Text(formatDate(item.createdAt, strings.locale), style = MaterialTheme.typography.labelSmall)
                         }
                         HorizontalDivider()
                         if (item.id == state.items.lastOrNull()?.id && state.hasMore) LaunchedEffect(item.id) { onLoadMore() }

@@ -72,6 +72,7 @@ class Cdp:
 
     def click(self, selector):
         selector = json.dumps(selector)
+        self.wait(f"(() => {{ const e=document.querySelector({selector}); if(!e||e.disabled)return false; const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!hit && (hit===e||e.contains(hit)); }})()")
         bounds = self.evaluate(f"(() => {{ const e=document.querySelector({selector}); if(!e)return null; const r=e.getBoundingClientRect(); return {{x:r.x+r.width/2,y:r.y+r.height/2}} }})()")
         if not bounds:
             raise RuntimeError("ELEMENT_NOT_FOUND")

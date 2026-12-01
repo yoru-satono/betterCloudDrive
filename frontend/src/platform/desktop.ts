@@ -3,6 +3,8 @@ import { identityRevision, assertIdentity } from './identity'
 type Payload = Record<string, unknown>
 type Guard = () => void
 export type UnlistenFn = () => void
+let localeSyncEnabled = false
+export const isLocaleSyncEnabled = () => localeSyncEnabled
 let selected: typeof import('./qt') | undefined
 let transport: Promise<typeof import('./qt')> | undefined
 function native() {
@@ -11,7 +13,7 @@ function native() {
 }
 export async function invoke<T>(command: string, args: Payload = {}, guard?: Guard): Promise<T> {
   const revision = identityRevision()
-  const scoped = !command.startsWith('window:') && !['app:theme', 'get_desktop_settings', 'save_desktop_settings', 'choose_default_download_directory', 'session:clear'].includes(command)
+  const scoped = !command.startsWith('window:') && !['app:theme', 'app:locale', 'get_desktop_settings', 'save_desktop_settings', 'choose_default_download_directory', 'session:clear'].includes(command)
   const check = () => { if (scoped) assertIdentity(revision); guard?.() }
   const module = await native()
   check()
@@ -29,7 +31,7 @@ export async function configureConnection(base: string) { return (await native()
 export async function waitForConnection() {
   if (isQtRuntime()) await (await native()).waitForConnection()
 }
-export async function initializeDesktop(base: string) { if (isQtRuntime()) await configureConnection(base) }
+export async function initializeDesktop(base: string) { if (isQtRuntime()) { localeSyncEnabled = true; await configureConnection(base) } }
 export function getCurrentWindow() {
   return {
     minimize: () => invoke<void>('window:minimize'),

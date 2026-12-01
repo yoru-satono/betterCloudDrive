@@ -22,6 +22,7 @@ from m4_support import M4Error, clean_environment, owned_root, remove_owned, req
 def runtime_digest():
     digest = hashlib.sha256()
     for name in ('app.py', 'engine.py', 'transport.py', 'network.py', 'media.py', 'media_strings.py',
+                 'native_i18n.py', 'locales/en-US.json', 'locales/zh-Hans.json', 'native_i18n.py', 'locales/en-US.json', 'locales/zh-Hans.json',
                  'uv.lock', 'pyproject.toml', 'assets/app.ico'):
         digest.update(name.encode()); digest.update((ROOT / name).read_bytes())
     return digest.hexdigest()

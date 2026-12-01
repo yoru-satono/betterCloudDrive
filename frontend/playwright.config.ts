@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const privateRun = process.env.BCD_I18N_RUN === '1'
 const useDockerStack = process.env.E2E_USE_DOCKER === '1'
 const baseURL = process.env.E2E_BASE_URL || (useDockerStack ? 'http://127.0.0.1:3000' : 'http://127.0.0.1:5173')
 
@@ -22,9 +23,9 @@ export default defineConfig({
     // E2E copy assertions are authored against the Chinese UI. Lock the
     // browser locale instead of inheriting the developer machine locale.
     locale: 'zh-Hans',
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    trace: privateRun ? 'off' : 'retain-on-failure',
+    screenshot: privateRun ? 'off' : 'only-on-failure',
+    video: privateRun ? 'off' : 'retain-on-failure',
   },
   projects: [
     {

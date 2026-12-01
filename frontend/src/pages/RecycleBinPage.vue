@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -38,7 +40,7 @@ async function restore() {
 
 async function permanentDelete() {
   const ids = [...selected.value]
-  const ok = await confirm(__t('team.recyclebin.deletePermanently'), __t('recycle.recyclebin.filesWillBePermanentlyDeletedAndCannotBeRecovered', { p0: ids.length }))
+  const ok = await confirm(uiMessage('team.recyclebin.deletePermanently'), uiMessage('recycle.recyclebin.filesWillBePermanentlyDeletedAndCannotBeRecovered', { p0: ids.length, count: ids.length }))
   if (!ok) return
   await recycleApi.permanentDelete(ids)
   toast.success(__t('team.recyclebin.permanentlyDeleted'))
@@ -47,7 +49,7 @@ async function permanentDelete() {
 }
 
 async function emptyBin() {
-  const ok = await confirm(__t('team.recyclebin.emptyRecycleBin'), __t('recycle.recyclebin.allFilesInTheRecycleBinWillBePermanentlyDeleted'))
+  const ok = await confirm(uiMessage('team.recyclebin.emptyRecycleBin'), uiMessage('recycle.recyclebin.allFilesInTheRecycleBinWillBePermanentlyDeleted'))
   if (!ok) return
   await recycleApi.emptyRecycleBin()
   toast.success(__t('recycle.recyclebin.recycleBinEmptied'))

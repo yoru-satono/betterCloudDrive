@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -175,7 +177,7 @@ async function createFolder() {
 async function deleteSelected() {
   const ids = [...store.selectedIds]
   if (!ids.length) return
-  const ok = await confirm(__t('team.filebrowser.confirmDeletion'), __t('file.filebrowser.movedFilesToTheTrashSoTheyCanBeRestored', { p0: ids.length }))
+  const ok = await confirm(uiMessage('team.filebrowser.confirmDeletion'), uiMessage('file.filebrowser.movedFilesToTheTrashSoTheyCanBeRestored', { p0: ids.length, count: ids.length }))
   if (!ok) return
   await filesApi.deleteFiles(ids)
   toast.success(__t('file.filebrowser.movedToTrash'))
@@ -184,7 +186,7 @@ async function deleteSelected() {
 }
 
 async function deleteSingle(file: FileEntity) {
-  const ok = await confirm(__t('team.filebrowser.confirmDeletion'), __t('team.filebrowser.moveToTheTrash', { p0: file.fileName }))
+  const ok = await confirm(uiMessage('team.filebrowser.confirmDeletion'), uiMessage('team.filebrowser.moveToTheTrash', { p0: file.fileName }))
   if (!ok) return
   await filesApi.deleteFiles([file.id])
   toast.success(__t('file.filebrowser.movedToTrash'))
@@ -332,7 +334,7 @@ async function openVersions(file: FileEntity) {
 
 async function deleteVersion(versionNumber: number) {
   if (!versionsTarget.value) return
-  const ok = await confirm(__t('team.filebrowser.deleteVersion'), __t('team.filebrowser.confirmToDeleteVersion', { p0: versionNumber }))
+  const ok = await confirm(uiMessage('team.filebrowser.deleteVersion'), uiMessage('team.filebrowser.confirmToDeleteVersion', { p0: versionNumber }))
   if (!ok) return
   await versionsApi.deleteVersion(versionsTarget.value.id, versionNumber)
   toast.success(__t('team.filebrowser.versionDeleted'))

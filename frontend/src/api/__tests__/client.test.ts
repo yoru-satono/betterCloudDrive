@@ -20,7 +20,7 @@ vi.mock('vue-sonner', () => ({
   },
 }))
 
-vi.mock('@/platform/desktop', () => ({ waitForConnection: async () => {}, isConnectionConfirmed: () => true, rawInvoke: async () => {} }))
+vi.mock('@/platform/desktop', () => ({ isLocaleSyncEnabled: () => false, waitForConnection: async () => {}, isConnectionConfirmed: () => true, rawInvoke: async () => {} }))
 
 const adapter = vi.fn()
 const axiosPost = vi.spyOn(axios, 'post')

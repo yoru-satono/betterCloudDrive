@@ -49,9 +49,9 @@ async function load(pw?: string) {
   } catch (e: unknown) {
     const code = (e as { response?: { data?: { code?: number } } }).response?.data?.code
     if (code === 419003) { needPassword.value = true }
-    else if (code === 419002 || code === 419004) { error.value = __t('share.publicshare.theSharingLinkDoesNotExistOrHasExpired') }
-    else if (code === 419005) { error.value = __t('share.publicshare.theNumberOfVisitsHasReachedTheLimit') }
-    else { error.value = __t('share.publicshare.loadingFailed') }
+    else if (code === 419002 || code === 419004) { error.value = 'share.publicshare.theSharingLinkDoesNotExistOrHasExpired' }
+    else if (code === 419005) { error.value = 'share.publicshare.theNumberOfVisitsHasReachedTheLimit' }
+    else { error.value = 'share.publicshare.loadingFailed' }
   } finally { loading.value = false }
 }
 
@@ -128,7 +128,7 @@ onMounted(() => load())
       <div v-if="loading" class="share-page__loading"><OSpinner /></div>
 
       <div v-else-if="error" class="share-page__error">
-        <p>{{ error }}</p>
+        <p>{{ __t(error) }}</p>
         <RouterLink to="/login">{{ __t('share.publicshare.logInToCloudDisk') }}</RouterLink>
       </div>
 

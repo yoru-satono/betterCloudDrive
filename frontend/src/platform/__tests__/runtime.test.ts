@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getApiBaseUrl, getWebBaseUrl, setStoredApiBaseUrl } from '@/config/runtime'
 import { identityRevision } from '@/platform/identity'
-const native = vi.hoisted(() => ({ configureConnection: vi.fn(), rawInvoke: vi.fn() }))
+const native = vi.hoisted(() => ({ configureConnection: vi.fn(), rawInvoke: vi.fn(), isLocaleSyncEnabled: () => false }))
 vi.mock('@/platform/desktop', () => native)
 beforeEach(() => { delete window.__BCD_RUNTIME__; localStorage.clear(); vi.unstubAllEnvs() })
 it('uses Web defaults without consulting Qt configuration', () => {

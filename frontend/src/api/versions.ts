@@ -1,13 +1,13 @@
+import { MessageError, message } from '@/platform/messages'
 import api from './client'
 import type { FileEntity, FileVersionEntity } from '@/types/file'
 import type { ApiResponse } from '@/types/api'
-import { resolveMessage } from '@/i18n'
 
 const saveBlobResponse = async (response: { data: Blob; headers: Record<string, unknown> }, fallbackFileName: string) => {
   const contentType = String(response.headers['content-type'] || '')
   if (contentType.includes('application/json')) {
-    const payload = JSON.parse(await response.data.text()) as { messageKey?: string; messageParams?: Record<string, string | number | boolean | null> }
-    throw new Error(resolveMessage(payload.messageKey || 'error.downloadFailed', payload.messageParams))
+    const payload = JSON.parse(await response.data.text()) as { code?: string | number; messageKey?: string; messageParams?: Record<string, string | number | boolean | null> }
+    throw new MessageError(message(payload.messageKey || 'error.downloadFailed', payload.messageParams, payload.code))
   }
 
   const disposition = String(response.headers['content-disposition'] || '')

@@ -207,7 +207,7 @@ private fun TeamCard(team: TeamSummary, onOpen: (TeamSummary) -> Unit) {
                 }
             }
             LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-            Text(strings.format(MobileString.TeamQuota, formatFileSize(team.storageUsed), formatFileSize(team.storageQuota)))
+            Text(strings.format(MobileString.TeamQuota, formatFileSize(team.storageUsed, strings.locale), formatFileSize(team.storageQuota, strings.locale)))
         }
     }
 }
@@ -631,7 +631,7 @@ private fun TeamFileRow(
     ) {
         Icon(if (selected) Icons.Default.Delete else if (file.isFolder) Icons.Default.Folder else Icons.Default.Description, null)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { Text(file.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(formatFileSize(file.fileSize)) }
+        Column(Modifier.weight(1f)) { Text(file.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(formatFileSize(file.fileSize, LocalMobileStrings.current.locale)) }
         TeamFileActionMenu(file, permission, onRequestPermission, onRename, onMove, onDelete, onDownload, onManagePermissions,
             favorite, favoriteLoading, favoriteMutating, onLoadFavoriteStatus, onToggleFavorite, onManageTags, onCreateShare, onOpenVersions,
             shareFocusedActions)
@@ -657,7 +657,7 @@ private fun TeamFileCard(
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(if (selected) Icons.Default.Delete else if (file.isFolder) Icons.Default.Folder else Icons.Default.Description, null)
             Text(file.fileName, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(formatFileSize(file.fileSize), style = MaterialTheme.typography.labelSmall)
+            Text(formatFileSize(file.fileSize, LocalMobileStrings.current.locale), style = MaterialTheme.typography.labelSmall)
             TeamFileActionMenu(file, permission, onRequestPermission, onRename, onMove, onDelete, onDownload, onManagePermissions,
                 favorite, favoriteLoading, favoriteMutating, onLoadFavoriteStatus, onToggleFavorite, onManageTags, onCreateShare, onOpenVersions,
                 shareFocusedActions)
@@ -685,9 +685,9 @@ private fun TeamFileDetails(
     Column(modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(file.fileName, style = MaterialTheme.typography.titleLarge)
         TeamDetailRow(strings[MobileString.Type], file.mimeType ?: file.fileType)
-        TeamDetailRow(strings[MobileString.Size], formatFileSize(file.fileSize))
-        TeamDetailRow(strings[MobileString.CreatedAt], formatDate(file.createdAt))
-        TeamDetailRow(strings[MobileString.UpdatedAt], formatDate(file.updatedAt))
+        TeamDetailRow(strings[MobileString.Size], formatFileSize(file.fileSize, strings.locale))
+        TeamDetailRow(strings[MobileString.CreatedAt], formatDate(file.createdAt, strings.locale))
+        TeamDetailRow(strings[MobileString.UpdatedAt], formatDate(file.updatedAt, strings.locale))
         TeamDetailRow("MD5", file.md5Hash ?: "—")
         actions.itemPermissions[file.id]?.let { permission ->
             TeamDetailRow(strings[MobileString.EffectivePermission], listOfNotNull(

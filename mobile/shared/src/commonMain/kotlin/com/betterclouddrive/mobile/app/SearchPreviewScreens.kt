@@ -228,7 +228,7 @@ private fun SearchResultRow(
     var expanded by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(file.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(if (file.isFolder) strings[MobileString.Folder] else formatPreviewSize(file.fileSize)) },
+        supportingContent = { Text(if (file.isFolder) strings[MobileString.Folder] else formatFileSize(file.fileSize, strings.locale)) },
         leadingContent = { Icon(if (file.isFolder) Icons.Default.Folder else Icons.Default.Description, null) },
         trailingContent = {
             Box {
@@ -411,10 +411,4 @@ private fun RetryMessage(modifier: Modifier, message: String, onRetry: () -> Uni
             Text(strings[MobileString.Retry])
         }
     }
-}
-
-private fun formatPreviewSize(bytes: Long): String = when {
-    bytes < 1024 -> "$bytes B"
-    bytes < 1024 * 1024 -> "${bytes / 1024} KiB"
-    else -> "${bytes / (1024 * 1024)} MiB"
 }

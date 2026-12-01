@@ -1,3 +1,4 @@
+import { errorMessage, notifyError } from '@/platform/messages'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 import { computed, ref } from 'vue'
@@ -42,7 +43,7 @@ export const useTransferStore = defineStore('transfer', () => {
       queue.value = normalizeQueue(await restoreDesktopTransfers())
       if (queue.value.tasks.length) isOpen.value = true
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : __t('transferUi.transfer.failedToRestoreTransmissionQueue'))
+      notifyError(error, 'transferUi.transfer.failedToRestoreTransmissionQueue')
     }
   }
 
@@ -55,11 +56,11 @@ export const useTransferStore = defineStore('transfer', () => {
           queue.value = normalizeQueue(next)
           if (queue.value.tasks.length) isOpen.value = true
         },
-        onError: message => toast.error(message),
+        onError: message => { if (message) toast.error(message) },
       })
     } catch (error) {
       listenersReady = false
-      toast.error(error instanceof Error ? error.message : __t('transferUi.transfer.failedToInitializeTransmissionQueue'))
+      notifyError(error, 'transferUi.transfer.failedToInitializeTransmissionQueue')
     }
   }
 

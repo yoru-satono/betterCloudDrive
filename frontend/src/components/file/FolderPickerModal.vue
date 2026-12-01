@@ -33,12 +33,12 @@ const foldersLoading = ref(false)
 const folders = ref<FileEntity[]>([])
 const error = ref('')
 const currentParentId = ref<number | null>(null)
-const folderStack = ref<Array<{ id: number | null; name: string }>>([{ id: null, name: props.rootName || __t('file.folderpicker.myNetworkDisk') }])
+const folderStack = ref<Array<{ id: number | null; name: string }>>([{ id: null, name: props.rootName || '' }])
 const currentFolder = computed(() => folderStack.value[folderStack.value.length - 1])
 
 watch(() => props.open, async open => {
   if (open) {
-    folderStack.value = [{ id: null, name: props.rootName || __t('file.folderpicker.myNetworkDisk') }]
+    folderStack.value = [{ id: null, name: props.rootName || '' }]
     await loadFolders(null)
   }
 })
@@ -61,7 +61,7 @@ async function loadFolders(parentId: number | null) {
     } while (page <= pages)
     folders.value = records.filter(item => item.fileType === 'folder' && item.id !== props.excludeFolderId)
   } catch {
-    error.value = __t('file.folderpicker.folderLoadingFailed')
+    error.value = 'file.folderpicker.folderLoadingFailed'
   } finally {
     foldersLoading.value = false
   }
@@ -85,10 +85,10 @@ async function goBackFolder() {
       <div v-if="targetName" class="folder-picker__target">{{ targetName }}</div>
       <div class="folder-picker__nav">
         <OButton variant="ghost" size="sm" :disabled="folderStack.length <= 1 || foldersLoading" @click="goBackFolder">{{ __t('file.folderpicker.return') }}</OButton>
-        <span class="folder-picker__path">{{ currentFolder.name }}</span>
+        <span class="folder-picker__path">{{ currentFolder.id == null ? (currentFolder.name || __t('file.folderpicker.myNetworkDisk')) : currentFolder.name }}</span>
       </div>
       <div v-if="foldersLoading" class="folder-picker__loading"><OSpinner /></div>
-      <div v-else-if="error" class="folder-picker__error">{{ error }}</div>
+      <div v-else-if="error" class="folder-picker__error">{{ __t(error) }}</div>
       <div v-else-if="folders.length === 0" class="folder-picker__empty">{{ __t('file.folderpicker.thereIsNoFolderInTheCurrentDirectory') }}</div>
       <div v-else class="folder-picker__list">
         <button

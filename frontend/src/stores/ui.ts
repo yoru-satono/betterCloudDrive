@@ -1,3 +1,4 @@
+import type { DisplayMessage } from '@/platform/messages'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
@@ -7,8 +8,8 @@ export const useUIStore = defineStore('ui', () => {
   const searchOpen = ref(false)
   const mobileNavOpen = ref(false)
   const confirmDialog = ref<{
-    title: string
-    message: string
+    title: DisplayMessage
+    message: DisplayMessage
     resolve: (confirmed: boolean) => void
   } | null>(null)
 
@@ -25,7 +26,7 @@ export const useUIStore = defineStore('ui', () => {
   function openMobileNav() { sidebarExpanded.value = true; mobileNavOpen.value = true }
   function closeMobileNav() { mobileNavOpen.value = false }
 
-  function confirm(title: string, message: string): Promise<boolean> {
+  function confirm(title: DisplayMessage, message: DisplayMessage): Promise<boolean> {
     return new Promise((resolve) => {
       confirmDialog.value = { title, message, resolve }
     })

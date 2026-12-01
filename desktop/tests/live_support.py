@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import io
 import json
+import os
 import re
 import secrets
 import time
@@ -40,6 +41,7 @@ def wait_for(predicate, timeout=60, interval=0.1):
 
 
 def env_values(repo):
+    repo = Path(os.environ.get("BCD_TEST_ENV_ROOT", str(repo)))
     values = {}
     for name in (".env", "config/env-files/security.env", "config/env-files/backend.env"):
         file = repo / name
@@ -83,10 +85,10 @@ class Api:
         password = secrets.token_urlsafe(24) + "aA1!"
         self.call("POST", "/auth/register-code/send", json={"email": email, "preferredLocale": "en-US"})
         def find_code():
-            messages = self.client.get("http://127.0.0.1:8025/api/v1/messages").json().get("messages", [])
+            messages = self.client.get(os.environ.get("BCD_TEST_MAILPIT_BASE", "http://127.0.0.1:8025") + "/api/v1/messages").json().get("messages", [])
             for message in messages:
                 if any(to.get("Address") == email for to in message.get("To", [])):
-                    detail = self.client.get("http://127.0.0.1:8025/api/v1/message/" + message["ID"]).json()
+                    detail = self.client.get(os.environ.get("BCD_TEST_MAILPIT_BASE", "http://127.0.0.1:8025") + "/api/v1/message/" + message["ID"]).json()
                     code = re.search(r"\b\d{6}\b", detail.get("Text", ""))
                     if code:
                         return code.group(0)

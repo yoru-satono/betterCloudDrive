@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useFormatters } from '@/composables/useFormatters'
+const { formatNumber, formatSize } = useFormatters()
+import { displayMessage } from '@/platform/messages'
+import { transferMessage } from '@/platform/transferErrors'
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -13,7 +17,7 @@ const store = useTransferStore()
 const uploadStore = useUploadStore()
 const expanded = ref<Set<string>>(new Set())
 
-const statusLabel: Record<string, string> = {
+const statusLabel = computed<Record<string, string>>(() => ({
   pending: __t('transferUi.transfer.waiting'),
   hashing: __t('transferUi.transfer.calculating'),
   transferring: __t('transferUi.transfer.transmitting'),
@@ -22,7 +26,7 @@ const statusLabel: Record<string, string> = {
   instant: __t('transferUi.transfer.secondTransfer'),
   error: __t('commonUi.transfer.fail'),
   canceled: __t('commonUi.transfer.canceled'),
-}
+}))
 
 const title = computed(() => {
   const active = store.activeCount + uploadStore.queue.filter(item => ['pending', 'hashing', 'uploading'].includes(item.status)).length
@@ -61,20 +65,10 @@ function toggleExpanded(nodeId: string) {
 }
 
 function formatProgress(progress: number) {
-  return progress.toFixed(2)
+  return formatNumber(progress, 2, 2)
 }
 
-function formatBytes(bytes: number) {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let value = bytes
-  let index = 0
-  while (value >= 1024 && index < units.length - 1) {
-    value /= 1024
-    index += 1
-  }
-  return `${value >= 10 || index === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[index]}`
-}
+const formatBytes = formatSize
 
 function canPause(node: TransferNode) {
   return node.status === 'pending' || node.status === 'hashing' || node.status === 'transferring'
@@ -85,7 +79,7 @@ function canResume(node: TransferNode) {
 }
 
 function uploadStatusLabel(item: UploadItem) {
-  return statusLabel[item.status === 'uploading' ? 'transferring' : item.status === 'resume_required' ? 'error' : item.status] || item.status
+  return statusLabel.value[item.status === 'uploading' ? 'transferring' : item.status === 'resume_required' ? 'error' : item.status] || item.status
 }
 
 async function clearFinished() {
@@ -142,7 +136,7 @@ async function clearFinished() {
               <div v-if="['hashing', 'uploading'].includes(item.status)" class="transfer-upload__bar">
                 <div class="transfer-upload__bar-fill" :style="{ width: `${item.progress}%` }" />
               </div>
-              <p v-if="item.error" class="transfer-upload__error">{{ item.error }}</p>
+              <p v-if="item.error" class="transfer-upload__error">{{ displayMessage(item.error) }}</p>
             </div>
             <div class="transfer-upload__actions">
               <OButton v-if="['pending', 'hashing', 'uploading'].includes(item.status)" variant="subtle" size="sm" @click="uploadStore.pauseUpload(item.id)">{{ __t('transferUi.transfernoderow.pause') }}</OButton>

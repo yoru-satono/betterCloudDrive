@@ -2,26 +2,27 @@
 import { useForm, useField } from 'vee-validate'
 import { z } from 'zod'
 import { toTypedSchema } from '@vee-validate/zod'
-import { ref } from 'vue'
+import { computed, watch, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import OInput from '@/components/base/OInput.vue'
 import OButton from '@/components/base/OButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from 'vue-sonner'
-import { i18n } from '@/i18n'
+import { i18n, locale } from '@/i18n'
 
 const router = useRouter()
 const auth = useAuthStore()
 const t = i18n.global.t
 
-const schema = toTypedSchema(z.object({
-  username: z.string().min(1, t('ui.requiredUsername')),
-  password: z.string().min(1, t('ui.requiredPassword')),
-}))
+const schema = computed(() => toTypedSchema(z.object({
+  username: z.string({ required_error: t('ui.requiredUsername'), invalid_type_error: t('ui.requiredUsername') }).min(1, t('ui.requiredUsername')),
+  password: z.string({ required_error: t('ui.requiredPassword'), invalid_type_error: t('ui.requiredPassword') }).min(1, t('ui.requiredPassword')),
+})))
 
-const { handleSubmit, isSubmitting } = useForm({ validationSchema: schema })
+const { handleSubmit, isSubmitting, errors, validate } = useForm({ validationSchema: schema })
 const { value: username, errorMessage: usernameError } = useField<string>('username')
 const { value: password, errorMessage: passwordError } = useField<string>('password')
+watch(locale, () => { if (Object.keys(errors.value).length) void validate() })
 const showPassword = ref(false)
 
 const submit = handleSubmit(async (values) => {

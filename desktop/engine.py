@@ -309,7 +309,7 @@ class Engine:
                     "parentId": node["remoteParentId"],
                     "status": "uploading" if node["status"] == "transferring" else node["status"],
                     "progress": node["progress"], "chunkProgress": f'{node["completedChunks"]}/{node["totalChunks"]}',
-                    "error": node["error"], "uploadId": node["uploadId"], "fileSize": node["bytesTotal"],
+                    "error": node["error"], "failure": node.get("failure"), "uploadId": node["uploadId"], "fileSize": node["bytesTotal"],
                     "md5Hash": node["md5Hash"], "totalChunks": node["totalChunks"], "resumable": False,
                 })
 
@@ -662,8 +662,9 @@ class Engine:
                         for descendant in self._subtree(task, node)[1:]:
                             if descendant["status"] not in FINISHED:
                                 descendant["status"], descendant["error"] = "error", "PARENT_NOT_READY"
-                    self._update(task, node, "error", error=code)
-                    self.emit("transfer:error", {"message": code})
+                    failure = error.descriptor if isinstance(error, DesktopError) else {"code": code}
+                    self._update(task, node, "error", error=code, failure=failure)
+                    self.emit("transfer:error", {"message": code, "failure": failure})
         finally:
             if task["direction"] == "upload" and node.get("_canceled"):
                 self.cleanup_executor.submit(self._cancel_remote, task, node, generation)

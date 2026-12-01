@@ -20,9 +20,10 @@ val checkMobileI18n by tasks.registering {
     val productionSources = files(
         fileTree("shared/src/commonMain/kotlin") { include("**/*.kt") },
         fileTree("shared/src/androidMain/kotlin") { include("**/*.kt") },
+        fileTree("shared/src/iosMain/kotlin") { include("**/*.kt") },
         fileTree("androidApp/src/main/kotlin") { include("**/*.kt") },
     )
-    inputs.files(productionSources, resourceCatalogs.values)
+    inputs.files(productionSources, resourceCatalogs.values, fileTree("../backend") { include("**/src/main/**/*.java") })
     doLast {
         val hanLiteral = Regex("\"[^\"]*[\\u4E00-\\u9FFF][^\"]*\"")
         val visibleLiteral = Regex("(?:Text\\s*\\(|contentDescription\\s*=|setContentTitle\\s*\\(|setContentText\\s*\\()\\s*\"[^\"]*[A-Za-z][^\"]*\"")
@@ -64,6 +65,20 @@ val checkMobileI18n by tasks.registering {
             }
         }
 
+        productionSources.files.forEach { file ->
+            val source = file.readText()
+            if (Regex("""(?:innerText|textContent)\s*=\s*(?:String\(error\)|JSON\.stringify)""").containsMatchIn(source)) {
+                violations += "${file.relativeTo(rootDir)}: raw embedded UI diagnostic"
+            }
+        }
+        // Finite emitted protocol values need a contract check; literal UI scans cannot infer this flow.
+        val labels = file("shared/src/commonMain/kotlin/com/betterclouddrive/mobile/core/localization/BusinessLabels.kt").readText()
+        fileTree("../backend") { include("**/src/main/**/*.java") }.files.forEach { file ->
+            Regex("""teamAuditService\.record(?:Failure)?\(([^;]+)""", RegexOption.DOT_MATCHES_ALL).findAll(file.readText()).forEach { call ->
+                val action = Regex("\"([A-Z][A-Z_]+)\"").find(call.groupValues[1])?.groupValues?.get(1)
+                if (action != null && !labels.contains("\"$action\" -> MobileString.")) violations += "Missing mobile audit label: $action"
+            }
+        }
         val distinctViolations = violations.distinct()
         if (distinctViolations.isNotEmpty()) {
             throw GradleException("Mobile localization check failed:\n${distinctViolations.joinToString("\n")}")

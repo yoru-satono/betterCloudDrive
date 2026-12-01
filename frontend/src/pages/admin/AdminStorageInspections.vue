@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { isAxiosError } from 'axios'
+import { message, errorDescriptor, displayMessage, type DisplayMessage } from '@/platform/messages'
 import { RefreshCw, ScanSearch, Square, X } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
-import { resolveMessage } from '@/i18n'
 import OButton from '@/components/base/OButton.vue'
 import { useFormatters } from '@/composables/useFormatters'
 import * as inspection from '@/api/storage-inspections'
@@ -23,7 +22,7 @@ const loading = ref(false)
 const detailLoading = ref(false)
 const busy = ref(false)
 const refreshFailed = ref(false)
-const actionError = ref('')
+const actionError = ref<DisplayMessage>(null)
 const loadedAt = ref<string | null>(null)
 const total = ref(0)
 const page = ref(1)
@@ -74,12 +73,6 @@ function ownerLabel(finding: inspection.InspectionFinding) {
 function subject(finding: inspection.InspectionFinding) {
   return finding.objectFingerprint?.slice(0, 12) || `${t(`inspection.reference.${finding.referenceKind}`)} #${finding.referenceId}`
 }
-function errorText(error: unknown) {
-  if (isAxiosError(error) && typeof error.response?.data?.messageKey === 'string') {
-    return resolveMessage(error.response.data.messageKey, error.response.data.messageParams)
-  }
-  return t('inspection.actionFailed')
-}
 function runError(key: string) { return t(runErrorKeys.has(key) ? `inspection.runError.${key}` : 'inspection.runIncomplete') }
 
 function schedule() {
@@ -124,7 +117,7 @@ async function loadDetail(id: string, retain = false) {
     const response = await inspection.detail(id, detailController.signal)
     if (!disposed && current === detailRevision) selected.value = response.data.data
   } catch (error) {
-    if (!disposed && current === detailRevision && !detailController.signal.aborted) actionError.value = errorText(error)
+    if (!disposed && current === detailRevision && !detailController.signal.aborted) actionError.value = errorDescriptor(error, 'inspection.actionFailed')
   } finally {
     if (!disposed && current === detailRevision) detailLoading.value = false
   }
@@ -133,7 +126,7 @@ async function loadDetail(id: string, retain = false) {
 function applyFilters() {
   const id = owner.value.trim() ? Number(owner.value) : undefined
   if (id != null && (!scope.value || !Number.isSafeInteger(id) || id < 1)) {
-    actionError.value = t('error.inspectionInvalidFilter'); return
+    actionError.value = message('error.inspectionInvalidFilter'); return
   }
   appliedFilter.value = { type: type.value || undefined, status: status.value || undefined, reviewStatus: reviewStatus.value || undefined,
     scope: scope.value || undefined, ownerId: id }
@@ -153,7 +146,7 @@ async function action(operation: () => Promise<unknown>) {
   busy.value = true
   actionError.value = ''
   try { await operation(); await load() }
-  catch (error) { actionError.value = errorText(error); await load() }
+  catch (error) { actionError.value = errorDescriptor(error, 'inspection.actionFailed'); await load() }
   finally { busy.value = false }
 }
 async function saveReview() {
@@ -216,7 +209,7 @@ onBeforeUnmount(() => {
       <span>{{ t('inspection.refreshFailed') }} <template v-if="loadedAt">{{ t('inspection.retained', { time: time(loadedAt) }) }}</template></span>
       <OButton type="button" size="sm" @click="load()">{{ t('inspection.retry') }}</OButton>
     </div>
-    <p v-if="actionError && !preview" class="inspection-notice inspection-notice--error" role="alert">{{ actionError }}</p>
+    <p v-if="actionError && !preview" class="inspection-notice inspection-notice--error" role="alert">{{ displayMessage(actionError) }}</p>
     <p v-if="overview && !overview.accountingReady" class="inspection-notice" role="status">{{ t('inspection.cutoverRequired') }}</p>
     <p v-else-if="overview && !overview.enabled" class="inspection-notice" role="status">{{ t('inspection.disabled') }}</p>
 
@@ -338,7 +331,7 @@ onBeforeUnmount(() => {
           <div><dt>{{ t('inspection.recomputedUsage') }}</dt><dd>{{ bytes(preview.expectedBytes) }}</dd></div>
           <div><dt>{{ t('inspection.adjustment') }}</dt><dd>{{ preview.expectedBytes >= preview.recordedBytes ? '+' : '−' }}{{ bytes(Math.abs(preview.expectedBytes - preview.recordedBytes)) }}</dd></div></dl>
         <p class="inspection-explanation">{{ t('inspection.previewExpires', { time: time(preview.expiresAt) }) }}</p>
-        <p v-if="actionError" class="inspection-notice inspection-notice--error" role="alert">{{ actionError }}</p>
+        <p v-if="actionError" class="inspection-notice inspection-notice--error" role="alert">{{ displayMessage(actionError) }}</p>
         <label>{{ t('inspection.reason') }}<textarea v-model="repairReason" :disabled="!!repairSubmission" rows="3" maxlength="500" required /></label>
         <label class="inspection-confirm"><input v-model="repairConfirmed" type="checkbox" />{{ t('inspection.confirmRepair') }}</label>
         <footer><OButton type="button" :disabled="busy" @click="closePreview">{{ t('inspection.close') }}</OButton>

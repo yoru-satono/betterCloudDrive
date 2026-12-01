@@ -153,6 +153,18 @@ describe('auth store', () => {
     expect(locale.value).toBe('zh-Hans')
     expect(localStorage.getItem('preferredLocale')).toBe('zh-Hans')
   })
+  it('keeps a newer locale choice when an older profile request completes', async () => {
+    let finish!: (value: unknown) => void
+    vi.mocked(authApi.getMe).mockReturnValueOnce(new Promise(resolve => { finish = resolve }) as never)
+    vi.mocked(authApi.updateLocale).mockResolvedValueOnce({ data: { data: { ...user, preferredLocale: 'en-US' } } } as never)
+    const store = useAuthStore(), fetching = store.fetchMe()
+    await store.updateLocale('en-US')
+    finish({ data: { data: user } })
+    expect(await fetching).toBe(true)
+    expect(locale.value).toBe('en-US')
+    expect(store.user?.preferredLocale).toBe('en-US')
+  })
+
   it('clears identity synchronously while remote logout is still pending', async () => {
     let finish!: () => void
     vi.mocked(revokeRemote).mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve }))

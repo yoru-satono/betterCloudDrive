@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 const mocks = vi.hoisted(() => ({ preview: vi.fn(), personal: vi.fn(), team: vi.fn(), invoke: vi.fn() }))
 vi.mock('@/api/download', () => ({ previewFile: mocks.preview }))
 vi.mock('@/api/office', () => ({ getOfficeConfig: mocks.personal, getTeamOfficeConfig: mocks.team }))
-vi.mock('@/platform/desktop', () => ({ invoke: mocks.invoke }))
+vi.mock('@/platform/desktop', () => ({ isLocaleSyncEnabled: () => false, invoke: mocks.invoke }))
 import { usePreviewStore } from '@/stores/preview'
 import { invalidateIdentity } from '@/platform/identity'
 const deferred = () => { let resolve!: (value: any) => void, reject!: (e: Error) => void; const promise = new Promise<any>((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
@@ -50,7 +50,7 @@ it('discards Office config after switching file or identity', async () => {
 it('recovers an Office config failure through a fresh authorized request', async () => {
   mocks.personal.mockRejectedValueOnce(new Error('synthetic')).mockResolvedValueOnce({ data: { data: { config: {} } } })
   await store.openPreview(file(1, 'application/docx', 'a.docx')); expect(store.error).not.toBe('')
-  await store.refreshOfficeConfig(); expect(store.error).toBe(''); expect(store.officeConfig).not.toBeNull()
+  await store.refreshOfficeConfig(); expect(store.error).toBeNull(); expect(store.officeConfig).not.toBeNull()
 })
 it('keeps the web modal independent while native video opens with IDs and locale only', async () => {
   mocks.preview.mockResolvedValue({ data: new Blob(['image']) }); await store.openPreview(file())

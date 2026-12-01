@@ -83,6 +83,11 @@ async function files(dir) {
 function checkTs(file, source, baseOffset = 0, wholeSource = source) {
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   function visit(node) {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        && ts.isPropertyAccessExpression(node.left) && ['textContent', 'innerText'].includes(node.left.name.text)
+        && ts.isStringLiteralLike(node.right) && words.test(node.right.text) && !isAllowed(node.right.text)) {
+      report(file, wholeSource, baseOffset + node.right.getStart(ast), node.right.text, 'Raw DOM text')
+    }
     if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteral(node)) && han.test(node.getText(ast))) {
       report(file, wholeSource, baseOffset + node.getStart(ast), node.getText(ast), 'Chinese string')
       return

@@ -1,5 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import { ref } from 'vue'
+import { isQtRuntime, runtimeDefaults } from './platform/environment'
 
 export type SupportedLocale = string
 const STORAGE_KEY = 'preferredLocale'
@@ -40,8 +41,10 @@ export function resolveSupportedLocale(value: string | null | undefined): Suppor
 }
 
 function initialLocale(): SupportedLocale {
+  const native = resolveSupportedLocale(runtimeDefaults()?.locale)
   const stored = resolveSupportedLocale(localStorage.getItem(STORAGE_KEY))
   if (stored) return stored
+  if (native) return native
   if (import.meta.env.MODE === 'test') return FALLBACK_LOCALE
   return resolveSupportedLocale(navigator.language) || DEFAULT_LOCALE
 }
@@ -79,9 +82,9 @@ async function loadLocale(next: SupportedLocale): Promise<void> {
 }
 
 function applyLocale(next: SupportedLocale) {
+  localStorage.setItem(STORAGE_KEY, next)
   locale.value = next
   i18n.global.locale.value = next
-  localStorage.setItem(STORAGE_KEY, next)
   document.documentElement.lang = next
 }
 
@@ -90,7 +93,14 @@ export function setLocale(next: SupportedLocale): Promise<void> {
   localeLoading.value = true
   const operation = switchQueue.then(async () => {
     await loadLocale(next)
-    applyLocale(next)
+    const previous = locale.value
+    const transport = isQtRuntime() ? await import('./platform/desktop') : undefined
+    const native = transport?.isLocaleSyncEnabled?.() ? transport : undefined
+    if (native) await native.rawInvoke('app:locale', { locale: next })
+    try { applyLocale(next) } catch (error) {
+      if (native) await native.rawInvoke('app:locale', { locale: previous })
+      throw error
+    }
   })
   switchQueue = operation.catch(() => undefined)
   return operation.finally(() => {
@@ -110,6 +120,10 @@ export async function initializeLocale(): Promise<void> {
 }
 
 export function resolveMessage(key: string | null | undefined, params: MessageParams = {}): string {
+  if (key?.startsWith('task.') && typeof params.taskType === 'string') {
+    const label = `businessLabels.tasks.${params.taskType.toLowerCase().replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}`
+    params = { ...params, taskType: i18n.global.te(label, locale.value) ? i18n.global.t(label) : i18n.global.t('nativeUi.unknownType') }
+  }
   if (key && i18n.global.te(key, locale.value)) return i18n.global.t(key, params) as string
   console.warn('[i18n] Unknown server message key', key)
   if (import.meta.env.DEV && key) return locale.value === 'zh-Hans' ? `操作失败（${key}）` : `Operation failed (${key})`

@@ -15,7 +15,7 @@ function leafMessages(value: unknown, prefix = ''): Array<[string, string]> {
 }
 
 function placeholders(message: string): string[] {
-  return [...message.matchAll(/\{([^}]+)\}/g)].map(match => match[1]).sort()
+  return [...new Set([...message.matchAll(/\{([^}]+)\}/g)].map(match => match[1]))].sort()
 }
 
 describe('semantic message resolver', () => {
@@ -49,7 +49,9 @@ describe('semantic message resolver', () => {
     for (const [key, message] of chinese) {
       expect(key).not.toMatch(/(?:^|\.)migrated(?:\.|$)|(?:^|\.)m_[0-9a-f]+(?:\.|$)/)
       expect(key.split('.').length).toBeGreaterThanOrEqual(2)
-      expect(placeholders(english.get(key)!)).toEqual(placeholders(message))
+      for (const variant of english.get(key)!.split('|')) {
+        expect(placeholders(variant)).toEqual(placeholders(message))
+      }
     }
   })
 

@@ -1,3 +1,5 @@
+import enStartup from './locales/startup/en-US.json'
+import zhStartup from './locales/startup/zh-Hans.json'
 import './style.css'
 import 'vue-sonner/style.css'
 import { initializeDesktop } from './platform/desktop'
@@ -9,5 +11,9 @@ async function bootstrap() {
 }
 void bootstrap().catch(() => {
   const root = document.querySelector('#app')
-  if (root) root.textContent = 'Application initialization failed. Check the configured API address and reload.'
+  if (root) {
+    let selected = window.__BCD_RUNTIME__?.locale || navigator.language
+    try { selected = localStorage.getItem('preferredLocale') || selected } catch { /* Device storage may be unavailable. */ }
+    root.textContent = (selected?.startsWith('zh') ? zhStartup : enStartup).failed
+  }
 })

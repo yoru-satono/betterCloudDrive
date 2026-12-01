@@ -199,7 +199,7 @@ private fun TransferRow(
                 modifier = Modifier.testTag("transfer-scope-label-${task.id}"),
             )
             Text(
-                strings.format(MobileString.TransferBytes, formatFileSize(task.bytesDone), formatFileSize(task.bytesTotal), task.progressPercent()),
+                strings.format(MobileString.TransferBytes, formatFileSize(task.bytesDone, strings.locale), formatFileSize(task.bytesTotal, strings.locale), task.progressPercent()),
                 style = MaterialTheme.typography.bodySmall,
             )
             if (task.bytesTotal > 0) {
@@ -279,7 +279,7 @@ fun ProfileScreen(
                         strings[if (user?.emailVerified == true) MobileString.EmailVerified else MobileString.EmailUnverified],
                     )
                     InfoRow(strings[MobileString.Role], user?.role.orEmpty())
-                    InfoRow(strings[MobileString.RegisteredAt], user?.createdAt ?: strings[MobileString.NotSet])
+                    InfoRow(strings[MobileString.RegisteredAt], user?.createdAt?.let { formatDate(it, strings.locale) } ?: strings[MobileString.NotSet])
                     state.account.profileError?.let { Text(strings.resolve(it).orEmpty(), color = MaterialTheme.colorScheme.error) }
                     OutlinedButton(onClick = onRefresh, enabled = !state.account.profileRefreshing) {
                         Text(strings[MobileString.RefreshProfile])
@@ -291,7 +291,7 @@ fun ProfileScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(strings[MobileString.Storage], style = MaterialTheme.typography.titleMedium)
-                    Text(strings.format(MobileString.StorageUsage, formatBytes(used), formatBytes(quota), percent))
+                    Text(strings.format(MobileString.StorageUsage, formatFileSize(used, strings.locale), formatFileSize(quota, strings.locale), percent))
                     LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
                     if (percent >= 90) Text(strings[MobileString.StorageNearQuota], color = MaterialTheme.colorScheme.error)
                 }
@@ -396,15 +396,6 @@ fun ProfileScreen(
 
 private enum class TransferScopeFilter { ALL, PERSONAL, TEAM }
 
-private fun formatBytes(value: Long): String {
-    if (value < 1024) return "$value B"
-    val units = listOf("KiB", "MiB", "GiB", "TiB")
-    var amount = value.toDouble()
-    var index = -1
-    do { amount /= 1024.0; index++ } while (amount >= 1024 && index < units.lastIndex)
-    val rounded = (amount * 10).toLong() / 10.0
-    return "$rounded ${units[index]}"
-}
 
 @Composable
 private fun InfoRow(label: String, value: String) {

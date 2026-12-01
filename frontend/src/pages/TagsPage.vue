@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { message as uiMessage } from '@/platform/messages'
+
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
 
@@ -81,7 +83,7 @@ async function updateTag() {
 }
 
 async function deleteTag(tag: TagEntity) {
-  const ok = await confirm(__t('tag.tags.deleteTag'), __t('tag.tags.deletingTheTagWillNotDeleteTheFile', { p0: tag.tagName }))
+  const ok = await confirm(uiMessage('tag.tags.deleteTag'), uiMessage('tag.tags.deletingTheTagWillNotDeleteTheFile', { p0: tag.tagName }))
   if (!ok) return
   await tagsApi.deleteTag(tag.id)
   toast.success(__t('tag.tags.tagDeleted'))

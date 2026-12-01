@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { i18n as __i18n } from '@/i18n'
 const __t = __i18n.global.t
+import { locale } from '@/i18n'
 
-import { ref } from 'vue'
+import { computed, watch, ref } from 'vue'
 import { useForm, useField } from 'vee-validate'
 import { z } from 'zod'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -13,18 +14,22 @@ import { toast } from 'vue-sonner'
 
 const step = ref<'email' | 'reset'>('email')
 
-const emailSchema = toTypedSchema(z.object({ email: z.string().email(__t('auth.forgotpassword.pleaseEnterAValidEmailAddress')) }))
-const { handleSubmit: handleEmail, isSubmitting: emailSubmitting } = useForm({ validationSchema: emailSchema })
+const emailSchema = computed(() => toTypedSchema(z.object({ email: z.string({ required_error: __t('auth.forgotpassword.pleaseEnterAValidEmailAddress'), invalid_type_error: __t('auth.forgotpassword.pleaseEnterAValidEmailAddress') }).email(__t('auth.forgotpassword.pleaseEnterAValidEmailAddress')) })))
+const { handleSubmit: handleEmail, isSubmitting: emailSubmitting, errors: emailErrors, validate: validateEmail } = useForm({ validationSchema: emailSchema })
 const { value: email, errorMessage: emailError } = useField<string>('email')
 
-const resetSchema = toTypedSchema(z.object({
-  code:        z.string().min(1, __t('auth.forgotpassword.pleaseEnterTheVerificationCode')),
-  newPassword: z.string().min(6, __t('auth.forgotpassword.passwordMustBeAtLeast6Characters')),
-}))
-const { handleSubmit: handleReset, isSubmitting: resetSubmitting } = useForm({ validationSchema: resetSchema })
+const resetSchema = computed(() => toTypedSchema(z.object({
+  code:        z.string({ required_error: __t('auth.forgotpassword.pleaseEnterTheVerificationCode'), invalid_type_error: __t('auth.forgotpassword.pleaseEnterTheVerificationCode') }).min(1, __t('auth.forgotpassword.pleaseEnterTheVerificationCode')),
+  newPassword: z.string({ required_error: __t('auth.forgotpassword.passwordMustBeAtLeast6Characters'), invalid_type_error: __t('auth.forgotpassword.passwordMustBeAtLeast6Characters') }).min(6, __t('auth.forgotpassword.passwordMustBeAtLeast6Characters')),
+})))
+const { handleSubmit: handleReset, isSubmitting: resetSubmitting, errors: resetErrors, validate: validateReset } = useForm({ validationSchema: resetSchema })
 const { value: code,        errorMessage: codeError    } = useField<string>('code')
 const { value: newPassword, errorMessage: passwordError } = useField<string>('newPassword')
 
+watch(locale, () => {
+  if (Object.keys(emailErrors.value).length) void validateEmail()
+  if (Object.keys(resetErrors.value).length) void validateReset()
+})
 const savedEmail = ref('')
 
 const submitEmail = handleEmail(async (values) => {

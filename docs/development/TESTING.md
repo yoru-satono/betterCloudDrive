@@ -20,6 +20,29 @@ Java 与 Web 生成覆盖率报告，用于辅助发现未验证实现；KMP 移
 
 单元测试不能代替资源作用域、真实数据库约束或客户端用户流程；端到端测试也不能代替对复杂状态机的精确单元断言。
 
+## 国际化回归与隔离联调
+
+Web 全量单元包含未触碰及格式/长度/跨字段校验、持续挂载双向切换、语义队列/参数、偏好回滚和最小启动提示。`frontend/scripts/business-labels.test.mjs` 对当前后端固定审计动作和原生 API 分类检查资源映射；动态数据流仍需运行验证。Python 原生 UI sink/资源门禁已并入 `qt`，真实媒体解码测试包含播放与暂停时切换语言。KMP 门禁覆盖 common/Android/iOS 源码、嵌入脚本文案及固定团队审计动作，主机测试覆盖时间语义、容量和单复数。
+
+需要 Docker 的国际化专项使用全新临时副本、随机密钥和独立 Compose 项目，不读取或覆盖工作区已有 env。Windows 示例：
+
+```powershell
+try {
+    python -X utf8 scripts/i18n-live-environment.py start
+    python -X utf8 scripts/i18n-live-environment.py web
+    python -X utf8 scripts/i18n-live-environment.py test --full
+    uv run --project desktop python desktop/i18n_live_check.py
+} finally {
+    if (Test-Path test-results/i18n-live-environment.json) {
+        python -X utf8 scripts/i18n-live-environment.py stop
+    }
+}
+```
+
+`test` 默认只运行国际化旅程；`--full` 运行 core/office 项目。功能测试临时放宽所属后端限流，成功、失败和正常信号退出均通过 `finally` 恢复原配置。关闭 trace/video/screenshot，避免签名配置和认证正文进入浏览器报告；专项结果在 `test-results/web/i18n-live-junit.xml`，完整套件使用 `i18n-full-junit.xml`，避免相互覆盖。不启动数仓/巡检额外组合，对应 opt-in 场景保持跳过。Qt 专项使用独立 Profile、5196/9228 端口，覆盖真实会话/下载、双向语言同步、重载和进程重启、PDF 渲染及菜单观察；报告在 `test-results/desktop/<id>/results.json`，结束清理含凭据的 Profile。
+
+`stop` 只删除标记与本轮 ID 一致的临时副本及所属 Compose 容器、网络、卷和本地构建镜像；不能用全局 prune 替代。设备使用只读 API 28/34 AVD；通知回归复用同一 Context 和批次 ID，验证进行中进度跨语言更新的频道、标题、正文和动作，另以受控真实流式下载的进度回调验证跨语言切换、单请求及 MD5；不以资源键数量代替后台调度和用户服务器全旅程验收。完整设备与第三方组件的本轮边界见[验收记录](FRONTEND_I18N_AUDIT.md)。
+
 ## 一键验证
 
 PowerShell 7（Windows）：

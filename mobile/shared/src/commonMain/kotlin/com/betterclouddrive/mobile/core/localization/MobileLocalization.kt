@@ -38,6 +38,100 @@ interface PlatformLocaleProvider {
 
 enum class MobileString(internal val resource: StringResource) {
     AppName(Res.string.app_name),
+    RoomHealthyOne(Res.string.room_healthy_one),
+    TotalItemsOne(Res.string.total_items_one),
+    UploadQueuedSummaryOne(Res.string.upload_queued_summary_one),
+    ClearFinishedMessageOne(Res.string.clear_finished_message_one),
+    DeleteMultipleMessageOne(Res.string.delete_multiple_message_one),
+    SearchResultCountOne(Res.string.search_result_count_one),
+    AuditCountOne(Res.string.audit_count_one),
+    PageSummaryOne(Res.string.page_summary_one),
+
+    AuditFileCreateFolder(Res.string.audit_file_create_folder),
+    AuditFilePermanentDelete(Res.string.audit_file_permanent_delete),
+    AuditRecycleEmpty(Res.string.audit_recycle_empty),
+    AuditOfficeSaveVersion(Res.string.audit_office_save_version),
+    AuditOfficeSaveFailed(Res.string.audit_office_save_failed),
+    AuditShareCancel(Res.string.audit_share_cancel),
+    AuditMemberLeave(Res.string.audit_member_leave),
+    AuditTeamCreate(Res.string.audit_team_create),
+    AuditTeamUnarchive(Res.string.audit_team_unarchive),
+    AuditTeamPurge(Res.string.audit_team_purge),
+    AuditQuotaUpdate(Res.string.audit_quota_update),
+    AuditFavoriteAdd(Res.string.audit_favorite_add),
+    AuditFavoriteRemove(Res.string.audit_favorite_remove),
+    AuditTagAttach(Res.string.audit_tag_attach),
+    AuditTagDetach(Res.string.audit_tag_detach),
+    AuditInviteCreate(Res.string.audit_invite_create),
+    AuditInviteResend(Res.string.audit_invite_resend),
+    AuditInviteCancel(Res.string.audit_invite_cancel),
+    AuditInviteAccept(Res.string.audit_invite_accept),
+    AuditInviteReject(Res.string.audit_invite_reject),
+    AuditUploadCancel(Res.string.audit_upload_cancel),
+    AuditUploadComplete(Res.string.audit_upload_complete),
+    AuditDeadLetterReplay(Res.string.audit_dead_letter_replay),
+    AuditDeadLetterDiscard(Res.string.audit_dead_letter_discard),
+    AuditDownload(Res.string.audit_download),
+    AuditDelete(Res.string.audit_delete),
+    AuditMove(Res.string.audit_move),
+    AuditCopy(Res.string.audit_copy),
+    AuditRename(Res.string.audit_rename),
+    AuditRestore(Res.string.audit_restore),
+    AuditShare(Res.string.audit_share),
+    AuditLogin(Res.string.audit_login),
+    AuditLogout(Res.string.audit_logout),
+    AuditRegister(Res.string.audit_register),
+    AuditRead(Res.string.audit_read),
+    AuditOther(Res.string.audit_other),
+    TargetShareLink(Res.string.target_share_link),
+    TargetDeadLetter(Res.string.target_dead_letter),
+    TargetUpload(Res.string.target_upload),
+    UnknownAction(Res.string.unknown_action),
+    UnknownType(Res.string.unknown_type),
+    OfficeScriptFailed(Res.string.office_script_failed),
+    OfficeDocumentFailed(Res.string.office_document_failed),
+    TagFileCountOne(Res.string.tag_file_count_one),
+    AuditFileCreate(Res.string.audit_file_create),
+    AuditFileUpload(Res.string.audit_file_upload),
+    AuditUpload(Res.string.audit_upload),
+    AuditUploadInstant(Res.string.audit_upload_instant),
+    AuditFileRename(Res.string.audit_file_rename),
+    AuditFileMove(Res.string.audit_file_move),
+    AuditFileCopy(Res.string.audit_file_copy),
+    AuditFileDelete(Res.string.audit_file_delete),
+    AuditFileRestore(Res.string.audit_file_restore),
+    AuditFilePurge(Res.string.audit_file_purge),
+    AuditShareCreate(Res.string.audit_share_create),
+    AuditShareUpdate(Res.string.audit_share_update),
+    AuditShareDelete(Res.string.audit_share_delete),
+    AuditMemberAdd(Res.string.audit_member_add),
+    AuditMemberRemove(Res.string.audit_member_remove),
+    AuditMemberRoleUpdate(Res.string.audit_member_role_update),
+    AuditOwnerTransfer(Res.string.audit_owner_transfer),
+    AuditPermissionUpdate(Res.string.audit_permission_update),
+    AuditPermissionDelete(Res.string.audit_permission_delete),
+    AuditTeamUpdate(Res.string.audit_team_update),
+    AuditTeamDelete(Res.string.audit_team_delete),
+    AuditTeamArchive(Res.string.audit_team_archive),
+    AuditTeamRestore(Res.string.audit_team_restore),
+    AuditVersionRestore(Res.string.audit_version_restore),
+    AuditVersionDelete(Res.string.audit_version_delete),
+    AuditAuditExport(Res.string.audit_audit_export),
+    AuditTagCreate(Res.string.audit_tag_create),
+    AuditTagUpdate(Res.string.audit_tag_update),
+    AuditTagDelete(Res.string.audit_tag_delete),
+    TargetFile(Res.string.target_file),
+    TargetFolder(Res.string.target_folder),
+    TargetTeam(Res.string.target_team),
+    TargetMember(Res.string.target_member),
+    TargetUser(Res.string.target_user),
+    TargetShare(Res.string.target_share),
+    TargetTag(Res.string.target_tag),
+    TargetTask(Res.string.target_task),
+    TargetInvite(Res.string.target_invite),
+    TargetPermission(Res.string.target_permission),
+    TargetVersion(Res.string.target_version),
+
     StageLabel(Res.string.stage_label),
     RestoreTitle(Res.string.restore_title),
     SessionPreserved(Res.string.session_preserved),
@@ -569,14 +663,36 @@ enum class MobileString(internal val resource: StringResource) {
 
 data class UiMessage(val key: MobileString, val arguments: List<Any?> = emptyList())
 
+private val argumentPlaceholder = Regex("\\{(\\d+)\\}")
+
 class MobileStrings internal constructor(
     val locale: MobileLocale,
     private val values: Map<MobileString, String>,
 ) {
     operator fun get(key: MobileString): String = checkNotNull(values[key]) { "localization.missing.$key" }
 
-    fun format(key: MobileString, vararg arguments: Any?): String =
-        arguments.foldIndexed(get(key)) { index, result, value -> result.replace("{$index}", value.toString()) }
+    fun format(key: MobileString, vararg arguments: Any?): String {
+        val quantity = when (key) {
+            MobileString.RoomHealthy -> 0 to MobileString.RoomHealthyOne
+            MobileString.TotalItems -> 0 to MobileString.TotalItemsOne
+            MobileString.UploadQueuedSummary -> 0 to MobileString.UploadQueuedSummaryOne
+            MobileString.ClearFinishedMessage -> 0 to MobileString.ClearFinishedMessageOne
+            MobileString.DeleteMultipleMessage -> 0 to MobileString.DeleteMultipleMessageOne
+            MobileString.SearchResultCount -> 0 to MobileString.SearchResultCountOne
+            MobileString.AuditCount -> 1 to MobileString.AuditCountOne
+            MobileString.PageSummary -> 2 to MobileString.PageSummaryOne
+            MobileString.TagFileCount -> 0 to MobileString.TagFileCountOne
+            else -> null
+        }
+        val selected = if (quantity != null && (arguments.getOrNull(quantity.first) as? Number)?.toDouble() == 1.0) quantity.second else key
+        return argumentPlaceholder.replace(get(selected)) { match ->
+            val index = match.groupValues[1].toInt()
+            if (index !in arguments.indices) match.value else {
+                val value = arguments[index]
+                if (quantity != null && value is Number) platformDisplayFormatter().number(value.toDouble(), locale) else value.toString()
+            }
+        }
+    }
 
     fun resolve(message: UiMessage?): String? = message?.let { format(it.key, *it.arguments.toTypedArray()) }
 

@@ -29,7 +29,7 @@ def test_native_player_decodes_audio_video_seeks_and_revokes(system, qt, tmp_pat
     player.audio.setMuted(True)
     output = QAudioBufferOutput()
     player.player.setAudioBufferOutput(output)
-    state = {"frames": 0, "audio": 0, "seek": False, "post": 0, "ended": False, "errors": []}
+    state = {"frames": 0, "audio": 0, "seek": False, "post": 0, "ended": False, "errors": [], "locale": False}
     def frame(value):
         if value.isValid():
             state["frames"] += 1
@@ -39,6 +39,14 @@ def test_native_player_decodes_audio_video_seeks_and_revokes(system, qt, tmp_pat
     def position(value):
         if value >= 400 and not state["seek"]:
             state["seek"] = True
+            before = player.player.position(), player.source_revision, player.player.source()
+            player.retranslate('zh-Hans')
+            chinese = player.play_button.text() == '暂停'
+            player.player.pause()
+            player.retranslate('en-US')
+            english = player.play_button.text() == 'Play'
+            state['locale'] = chinese and english and before == (player.player.position(), player.source_revision, player.player.source())
+            player.player.play()
             player.player.setPosition(1500)
     player.video.videoSink().videoFrameChanged.connect(frame)
     output.audioBufferReceived.connect(lambda value: state.update(audio=state["audio"] + int(value.isValid())))
@@ -52,7 +60,7 @@ def test_native_player_decodes_audio_video_seeks_and_revokes(system, qt, tmp_pat
         while time.monotonic() < deadline and not state["ended"] and not state["errors"]:
             qt.processEvents()
             time.sleep(0.01)
-        assert state["ended"] and not state["errors"]
+        assert state["ended"] and not state["errors"] and state["locale"]
         assert state["frames"] > 0 and state["audio"] > 0 and state["seek"] and state["post"] > 0
         player.close()
         assert identity not in gateway.entries

@@ -2,6 +2,7 @@ package com.betterclouddrive.mobile.android
 
 import android.app.LocaleConfig
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
@@ -85,6 +86,47 @@ class ProductShellDeviceTest {
             val fallback = transferNotification(localized(tag), "i18n-fallback-$tag", "Progress", task)
             assertEquals("BetterCloudDrive file transfer", fallback.extras.getString(Notification.EXTRA_TITLE))
             assertEquals(listOf("Pause", "Cancel"), fallback.actions.map { it.title.toString() })
+        }
+    }
+
+    @Test
+    fun sameRunningBatchRetranslatesBodyTitleAndActionsTogether() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val task = TransferTask(
+            id = "locale-batch", direction = TransferDirection.UPLOAD, status = TransferStatus.RUNNING,
+            serverBaseUrl = "https://drive.example.com", scope = TransferScope.Personal(), fileName = "file.bin",
+            bytesTotal = 100, bytesDone = 25, createdAt = 1, updatedAt = 1,
+        )
+        val original = Configuration(context.resources.configuration)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val manager = context.getSystemService(NotificationManager::class.java)
+        fun update(tag: String, bytes: Long): Notification {
+            instrumentation.runOnMainSync {
+                val changed = Configuration(context.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tag)) }
+                @Suppress("DEPRECATION")
+                context.resources.updateConfiguration(changed, context.resources.displayMetrics)
+            }
+            return transferNotification(context, "same-batch", "stale text", task.copy(bytesDone = bytes))
+        }
+        try {
+            val english = update("en-US", 25)
+            assertEquals("File transfers", manager.getNotificationChannel("bcd_transfers").name.toString())
+            val chinese = update("zh-CN", 50)
+            assertEquals("文件传输", manager.getNotificationChannel("bcd_transfers").name.toString())
+            val restored = update("en-US", 75)
+            assertTrue(english.extras.getString(Notification.EXTRA_TEXT)!!.contains("file.bin"))
+            assertTrue(chinese.extras.getString(Notification.EXTRA_TEXT)!!.contains("50%"))
+            assertTrue(!chinese.extras.getString(Notification.EXTRA_TEXT)!!.contains("stale text"))
+            assertTrue(english.extras.getString(Notification.EXTRA_TEXT) != chinese.extras.getString(Notification.EXTRA_TEXT))
+            assertEquals(english.extras.getString(Notification.EXTRA_TITLE), restored.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals(listOf("暂停", "取消"), chinese.actions.map { it.title.toString() })
+            assertEquals(listOf("Pause", "Cancel"), restored.actions.map { it.title.toString() })
+        } finally {
+            instrumentation.runOnMainSync {
+                @Suppress("DEPRECATION")
+                context.resources.updateConfiguration(original, context.resources.displayMetrics)
+            }
+            transferNotification(context, "same-batch", "", task)
         }
     }
 
