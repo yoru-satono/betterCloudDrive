@@ -80,3 +80,49 @@ def test_deactivation_clears_interrupted_drag(view):
     QApplication.sendEvent(window, QEvent(QEvent.Type.WindowDeactivate))
     mouse(widget, QEvent.Type.MouseButtonRelease, (300, 200))
     assert window.moves == []
+
+
+def test_webengine_loads_with_drag_filter_in_a_fresh_process(tmp_path):
+    """Loading real WebEngine children catches application-filter binding crashes."""
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    script = '''
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QWidget
+from app import DesktopView
+app = QApplication([])
+window = QWidget()
+view = DesktopView(window)
+loaded = []
+def finished(ok):
+    loaded.append(ok)
+    QTimer.singleShot(100, app.quit)
+view.loadFinished.connect(finished)
+view.setHtml('<html><title>drag-filter-regression</title><body>local fixture</body></html>')
+window.show()
+QTimer.singleShot(15000, app.quit)
+app.exec()
+assert loaded == [True]
+assert view.title() == 'drag-filter-regression'
+'''
+    result = subprocess.run([sys.executable, '-c', script],
+                            cwd=Path(__file__).resolve().parents[1],
+                            env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen',
+                                 'QTWEBENGINE_CHROMIUM_FLAGS': '--disable-gpu'},
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25)
+    assert result.returncode == 0
+
+
+def test_polished_web_child_receives_titlebar_events(view, qt):
+    widget, window = view
+    child = QWidget(widget)
+    child.setGeometry(0, 0, 500, 100)
+    child.show()
+    qt.processEvents()
+    before = widget.drag_presses
+    mouse(child, QEvent.Type.MouseButtonPress, (30, 15), buttons=Qt.MouseButton.LeftButton)
+    mouse(child, QEvent.Type.MouseButtonRelease, (30, 15))
+    assert widget.drag_presses == before + 1
+    assert widget.drag_anchor is None

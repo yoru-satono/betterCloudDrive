@@ -93,7 +93,7 @@ class M3(Validation):
             player = wait_for(playing, 30, interval=.2)
             need(player['size'] == [1280,720] and player['error'] == 'NoError', 'NATIVE_VIDEO_INVALID')
             results.append({'format': extension, 'actualFrames': player['frames'], 'size': player['size'], 'firstFrameSeconds': player['firstFrameSeconds']})
-        return {'offscreenActualFrames': True, 'shortSamples': results, 'audioTrack': 'silent; decoding also covered by isolated media regression'}
+        return {'actualFramesDecoded': True, 'offscreen': self.offscreen, 'shortSamples': results, 'audioTrack': 'silent; decoding also covered by isolated media regression'}
 
 
     def playback(self):

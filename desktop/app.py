@@ -80,7 +80,15 @@ class DesktopView(QWebEngineView):
         self.drag_origin = None
         self.drag_started = False
         self.drag_presses = 0
-        QApplication.instance().installEventFilter(self)
+        # A Python application-wide filter wraps WebEngine internal QObjects,
+        # including objects under construction. Watch only our widget tree.
+        self.watch_drag_widget(self)
+        self.window().installEventFilter(self)
+
+    def watch_drag_widget(self, widget):
+        widget.installEventFilter(self)
+        for child in widget.findChildren(QWidget):
+            child.installEventFilter(self)
 
     def reset_drag(self):
         self.drag_anchor = self.drag_origin = None
@@ -100,6 +108,10 @@ class DesktopView(QWebEngineView):
 
     def eventFilter(self, watched, event):
         kind = event.type()
+        if kind == QEvent.Type.ChildPolished and isinstance(watched, QWidget):
+            child = event.child()
+            if isinstance(child, QWidget) and (watched is self or self.isAncestorOf(watched)):
+                self.watch_drag_widget(child)
         if watched in (self, self.window()) and kind in (
                 QEvent.Type.WindowDeactivate, QEvent.Type.WindowStateChange,
                 QEvent.Type.Hide, QEvent.Type.Close):

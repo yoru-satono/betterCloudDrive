@@ -100,6 +100,9 @@ def test_acceptance_launcher_uses_requested_interpreter_resources_and_environmen
         def wait(self,*args): captured['ready'] = args[0]
         def invoke(self,*args): pass
         def evaluate(self,*args): pass
+    from unittest.mock import MagicMock
+    # This unit test mocks the client; occupied real acceptance ports are irrelevant.
+    monkeypatch.setattr('validate.socket.socket', MagicMock())
     monkeypatch.setattr('validate.subprocess.Popen', popen)
     monkeypatch.setattr('validate.Cdp', Page)
     run.launch(expect_login=False, ready_expression='authenticatedEmptyList')

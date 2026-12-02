@@ -4,6 +4,14 @@
 
 **2026-11-24：Windows 开发交付与 Tauri 退役收尾完成。** 功能覆盖、133 项 Python/36 项桌面适配回归、220 项 Web 回归及两个统一入口的证据见[开发验收及功能矩阵](../docs/development/QT_DESKTOP_ACCEPTANCE.md)。本机独立环境和自动验收通过，人工试用观察、干净 Windows 系统、安装分发及完整 Linux/macOS 尚未验收；迁移前原型的打包结果不代表当前客户端已分发。
 
+## Linux 开发实测（2026-12-02）
+
+Ubuntu 26.04.1 LTS / Linux x86_64 / KDE Wayland 上完成 Bash `qt` 回归；原生 MP4/WebM 音视频解码与跳转、桌面适配、共享 Web 会话测试、类型检查和隔离构建通过。Wayland 与 XWayland（`QT_QPA_PLATFORM=xcb`）均完成可见登录页渲染、原生桥接、最小化/最大化命令及正常退出冒烟。
+
+实测修复了应用级 Python 事件过滤器与 WebEngine 内部对象包装交互引起的启动段错误：拖动监听改为限定窗口和 QWidget 子树，并覆盖后续创建的网页子控件。新增真实页面加载回归；同一用例在修复前返回 SIGSEGV，修复后正常退出。后续真实后端验收已通过登录/刷新/切服、64 MiB 上传下载重启续传及 MD5、个人/团队目录传输、撤权、Range、预览、OnlyOffice 编辑保存与只读、短 MP4/WebM 播放。人工拖动、文件选择、声音听测及长视频性能尚未验收；当前结果不代表完整 Linux 支持。详细证据见[开发验收记录](../docs/development/QT_DESKTOP_ACCEPTANCE.md#linux-开发实测2026-12-02)。
+
+重复启动验收应使用空闲的独立网页和调试端口；前轮进程或连接状态尚未释放时复用固定端口会得到“端口被占用”提示，不能据此关闭其他客户端。
+
 ## 环境与分步启动
 
 需要 uv、Node 和 pnpm。当前验证基线为 Node 24.18.0、pnpm 11.16.0；前端依赖以构建文件及锁文件为准。Python 3.12.13、PySide6/Qt 6.12.0、HTTPX 0.28.1 由 `uv.lock` 固定，uv 管理 Python 和依赖，无需手工安装系统 Python、Qt 或 FFmpeg。登录及传输需要可用后端；OnlyOffice 另需 DocumentServer。

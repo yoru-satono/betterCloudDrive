@@ -91,7 +91,7 @@ class PreviewChecks:
         payload = {"c": "forcesave", "key": key}
         secret = env_values(REPO)["ONLYOFFICE_JWT_SECRET"].encode()
         payload["token"] = jwt(payload, secret)
-        response = self.api.client.post("http://127.0.0.1:8082/coauthoring/CommandService.ashx", json=payload).json()
+        response = self.api.client.post(config["documentServerUrl"].rstrip("/") + "/coauthoring/CommandService.ashx", json=payload).json()
         self.metrics["officeForceSaveCode"] = response.get("error")
         need(response.get("error") in (0, 4), "OFFICE_FORCE_SAVE_" + str(response.get("error")))
         def saved():

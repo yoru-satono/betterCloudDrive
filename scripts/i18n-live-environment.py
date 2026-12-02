@@ -28,6 +28,16 @@ def copy_source(source, destination):
                     ignore=shutil.ignore_patterns('node_modules', 'target', 'dist', 'build', '.gradle', '.venv', '*.env', '.env*', '.auth', 'test-results', 'coverage', 'playwright-report'))
 
 
+def isolate_images(config, project):
+    """Keep shared build images shared after assigning run-specific names."""
+    images = {service["image"]: project + "-" + name
+              for name, service in config["services"].items()
+              if "build" in service and "image" in service}
+    for service in config["services"].values():
+        if service.get("image") in images:
+            service["image"] = images[service["image"]]
+
+
 def main():
     def interrupted(_signum, _frame):
         raise KeyboardInterrupt
@@ -72,11 +82,10 @@ def main():
             config = json.loads(run(['docker', 'compose', '-f', 'docker-compose.yml', 'config', '--format', 'json'], work, capture=True))
             project = 'bcd_i18n_' + identity
             config['name'] = project
+            isolate_images(config, project)
             for name, service in config['services'].items():
                 service['container_name'] = project + '-' + name
                 service['restart'] = 'no'
-                if 'build' in service:
-                    service['image'] = project + '-' + name
                 for published in service.get('ports', []):
                     published['host_ip'] = '127.0.0.1'
             for kind in ['volumes', 'networks']:
